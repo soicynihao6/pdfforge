@@ -1,13 +1,42 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>pdfforge</title>
+    <title>PDFForge — Инструменты для PDF</title>
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <div class="bg-animation"></div>
+    <div id="mouse-follower"></div>
+
+    <header class="header">
+      <div class="container header__container">
+        <a href="#/" class="logo"><span class="logo__icon">⚒️</span> PDFForge</a>
+        <nav class="nav">
+          <a href="#/" class="nav__link">Главная</a>
+          <a href="#/tools" class="nav__link">Инструменты</a>
+          <a href="#/about" class="nav__link">О сервисе</a>
+          <a href="#/faq" class="nav__link">FAQ</a>
+          
+          <button id="theme-toggle" class="theme-toggle" aria-label="Переключить тему">
+            <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="app-content"></main>
+
+    <footer class="footer">
+      <div class="container">
+        <p>&copy; 2026 PDFForge. Все права защищены.</p>
+      </div>
+    </footer>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
