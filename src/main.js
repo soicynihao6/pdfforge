@@ -1,11 +1,21 @@
 // --- 0. Импорт библиотек ---
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import JSZip from 'jszip';
+import { routeMeta, toolSeoHtml, FAQ, BASE } from './seo.js';
 
 // Настройка воркера для pdfjs
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+
+// Адреса сайта: обычные ссылки вида /pdfforge/tools/merge-pdf/ вместо #
+const L = (p = '') => BASE + (p ? p.replace(/\/?$/, '/') : '');
+function currentPath() {
+  let p = decodeURIComponent(location.pathname);
+  if (p === BASE.slice(0, -1)) p = BASE;
+  if (p.startsWith(BASE)) p = '/' + p.slice(BASE.length);
+  return p.replace(/\/+$/, '') || '/';
+}
 
 // --- 1. Данные ---
 const toolsData = [
@@ -15,6 +25,10 @@ const toolsData = [
   { id: 'pdf-to-jpg', title: 'PDF в JPG', desc: 'Преобразуйте страницы PDF в изображения.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>` },
   { id: 'jpg-to-pdf', title: 'JPG в PDF', desc: 'Создайте PDF из изображений.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></svg>` },
   { id: 'rotate-pdf', title: 'Повернуть PDF', desc: 'Поверните страницы на 90 градусов.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>` },
+  { id: 'number-pages', title: 'Нумерация страниц', desc: 'Добавьте номера страниц: для курсовых, приложений и сборников документов.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>` },
+  { id: 'delete-pages', title: 'Удалить страницы', desc: 'Отметьте лишние страницы и уберите их из документа.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>` },
+  { id: 'reorder-pages', title: 'Переставить страницы', desc: 'Меняйте порядок страниц перетаскиванием или стрелками.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>` },
+  { id: 'watermark-pdf', title: 'Водяной знак', desc: 'Добавьте на страницы надпись: «Копия», «Черновик» или свой текст.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>` },
 ];
 
 // --- 2. Компоненты страниц ---
@@ -32,7 +46,7 @@ const pages = {
         <div class="container">
           <h1 class="hero__title">Работайте с PDF <br><span>без лишних усилий</span></h1>
           <p class="section-subtitle">Бесплатные инструменты для объединения, сжатия и конвертации документов. Всё происходит прямо в вашем браузере.</p>
-          <a href="#/tools" class="btn">Начать работу</a>
+          <a href="${L('tools')}" class="btn">Начать работу</a>
         </div>
       </section>
       
@@ -95,7 +109,7 @@ const pages = {
 
       <section class="cta-section">
         <h2 class="cta-title">Готовы начать?</h2>
-        <a href="#/tools" class="cta-btn">Перейти к инструментам</a>
+        <a href="${L('tools')}" class="cta-btn">Перейти к инструментам</a>
       </section>
     </div>
   `,
@@ -112,7 +126,7 @@ const pages = {
         <p class="section-subtitle">Выберите нужный инструмент для работы с вашим документом.</p>
         <div class="tools-grid">
           ${toolsData.map(tool => `
-            <a href="#/tool/${tool.id}" class="tool-card">
+            <a href="${L('tools/' + tool.id)}" class="tool-card">
               <span class="tool-card__icon">${tool.icon}</span>
               <h3 class="tool-card__title">${tool.title}</h3>
               <p class="tool-card__desc">${tool.desc}</p>
@@ -167,43 +181,44 @@ const pages = {
         <h1 class="section-title">Частые вопросы</h1>
         <p class="section-subtitle">Всё, что вы хотели знать о нашем сервисе.</p>
         <div class="faq-wrapper">
-          <div class="faq-item"><div class="faq-header">Это действительно бесплатно? <span class="faq-icon">+</span></div><div class="faq-body"><p>Да, все инструменты на сайте абсолютно бесплатны. Мы не берем плату за использование и не требуем регистрации. Проект существует за счет энтузиазма разработчиков и пожертвований.</p></div></div>
-          <div class="faq-item"><div class="faq-header">Мои файлы в безопасности? <span class="faq-icon">+</span></div><div class="faq-body"><p>Абсолютно. В отличие от других сервисов, мы не загружаем ваши файлы на сервер. Все операции выполняются локально в вашем браузере с помощью JavaScript. Даже если мы захотим, мы не сможем увидеть ваши документы.</p></div></div>
-          <div class="faq-item"><div class="faq-header">Есть ли ограничения по размеру? <span class="faq-icon">+</span></div><div class="faq-body"><p>Ограничения зависят только от оперативной памяти вашего устройства и мощности процессора. Вы можете обрабатывать документы любого размера, который потянет ваш компьютер или телефон.</p></div></div>
-          <div class="faq-item"><div class="faq-header">Работает ли на телефоне? <span class="faq-icon">+</span></div><div class="faq-body"><p>Да, сайт полностью адаптивен. Вы можете пользоваться инструментами с любого смартфона или планшета на базе iOS или Android.</p></div></div>
-          <div class="faq-item"><div class="faq-header">Можно ли использовать в коммерческих целях? <span class="faq-icon">+</span></div><div class="faq-body"><p>Да, вы можете использовать результаты работы нашего сервиса в любых целях, в том числе коммерческих. Мы не накладываем никаких водяных знаков или ограничений.</p></div></div>
+          ${FAQ.map(([q, a]) => `<div class="faq-item"><div class="faq-header">${q} <span class="faq-icon">+</span></div><div class="faq-body"><p>${a}</p></div></div>`).join('')}
         </div>
       </div>
     </div>
   `
 };
 
-const quickToolsHtml = () => `<section class="section quick-tools"><div class="container"><h2 class="section-title">Выберите инструмент</h2><div class="tools-grid">${toolsData.map(t => `<a href="#/tool/${t.id}" class="tool-card"><span class="tool-card__icon">${t.icon}</span><h3 class="tool-card__title">${t.title}</h3><p class="tool-card__desc">${t.desc}</p></a>`).join('')}</div></div></section>`;
+const quickToolsHtml = () => `<section class="section quick-tools"><div class="container"><h2 class="section-title">Выберите инструмент</h2><div class="tools-grid">${toolsData.map(t => `<a href="${L('tools/' + t.id)}" class="tool-card"><span class="tool-card__icon">${t.icon}</span><h3 class="tool-card__title">${t.title}</h3><p class="tool-card__desc">${t.desc}</p></a>`).join('')}</div></div></section>`;
 const _home = pages.home;
 pages.home = () => _home().replace('<section class="section">', quickToolsHtml() + '<section class="section">');
 
 // --- 3. Роутер ---
 const appContent = document.getElementById('app-content');
 let selectedPages = [];
+let pageTotal = 0;
+let pageOrder = [];
 
 function navigate() {
-  let path = window.location.hash.replace('#', '') || '/';
+  if (location.hash.startsWith('#/')) { // старые ссылки вида #/tools
+    history.replaceState(null, '', L(location.hash.slice(2).replace(/^tool\//, 'tools/')));
+  }
+  const path = currentPath();
   document.body.classList.remove('menu-open');
   appContent.innerHTML = '';
-  selectedPages = [];
+  selectedPages = []; pageTotal = 0; pageOrder = [];
   
   if (path === '/') appContent.innerHTML = pages.home();
   else if (path === '/tools') appContent.innerHTML = pages.tools();
   else if (path === '/about') appContent.innerHTML = pages.about();
   else if (path === '/faq') { appContent.innerHTML = pages.faq(); setupFaqLogic(); }
-  else if (path.startsWith('/tool/')) {
+  else if (path.startsWith('/tools/')) {
     const toolId = path.split('/')[2];
     const tool = toolsData.find(t => t.id === toolId);
     if (tool) {
       const rule = TOOL_RULES[toolId];
 
       let splitPreviewHtml = '';
-      if (toolId === 'split-pdf') {
+      if (PAGE_MODES[toolId]) {
         splitPreviewHtml = `
           <div class="pages-preview-container" id="pages-preview">
             <div class="pages-preview-header">
@@ -238,6 +253,7 @@ function navigate() {
           </div>
         </div>
       `;
+      appContent.insertAdjacentHTML('beforeend', toolSeoHtml(toolId, L));
       setupToolLogic(toolId);
     } else {
       appContent.innerHTML = `<div class="page-enter container section" style="text-align: center;"><h1>Инструмент не найден</h1></div>`;
@@ -246,14 +262,45 @@ function navigate() {
     appContent.innerHTML = `<div class="page-enter container section" style="text-align: center;"><h1>404 — Страница не найдена</h1></div>`;
   }
   updateNavLinks(path);
+  applySeo(path);
   window.scrollTo(0, 0);
 }
 
 function updateNavLinks(path) {
-  document.querySelectorAll('.nav__link').forEach(link => {
-    link.classList.remove('active');
-    if (link.getAttribute('href').replace('#', '') === path) link.classList.add('active');
+  document.querySelectorAll('.nav__link').forEach((link) => {
+    let lp = new URL(link.href, location.origin).pathname;
+    if (lp.startsWith(BASE)) lp = '/' + lp.slice(BASE.length);
+    lp = lp.replace(/\/+$/, '') || '/';
+    link.classList.toggle('active', lp === path || (lp === '/tools' && path.startsWith('/tools/')));
   });
+}
+
+function onLinkClick(e) {
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (!a || a.target || a.hasAttribute('download') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
+  e.preventDefault();
+  if (u.pathname !== location.pathname) history.pushState(null, '', u.pathname);
+  navigate();
+}
+
+// Заголовок, описание и микроразметка для каждой страницы
+function applySeo(path) {
+  const m = routeMeta(path, L);
+  const set = (sel, name, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(name, val); };
+  document.title = m ? m.title : 'Страница не найдена — PDFForge';
+  if (m) {
+    set('meta[name="description"]', 'content', m.description);
+    set('link[rel="canonical"]', 'href', m.url);
+    set('meta[property="og:title"]', 'content', m.title);
+    set('meta[property="og:description"]', 'content', m.description);
+    set('meta[property="og:url"]', 'content', m.url);
+  }
+  document.querySelectorAll('script[type="application/ld+json"], meta[name="robots"]').forEach((el) => el.remove());
+  const add = (tag, attrs, text) => { const el = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v)); if (text) el.textContent = text; document.head.appendChild(el); };
+  if (!m) add('meta', { name: 'robots', content: 'noindex' });
+  else if (m.ld) add('script', { type: 'application/ld+json' }, JSON.stringify(m.ld));
 }
 
 // --- 4. Логика инструментов ---
@@ -272,11 +319,34 @@ const TOOL_RULES = {
   'compress-pdf': { ...PDF_RULE, action: 'Сжать' },
   'pdf-to-jpg': { ...PDF_RULE, action: 'Конвертировать' },
   'rotate-pdf': { ...PDF_RULE, action: 'Повернуть' },
+  'number-pages': { ...PDF_RULE, action: 'Пронумеровать' },
+  'delete-pages': { ...PDF_RULE, hint: 'Загрузите PDF, чтобы отметить страницы для удаления', action: 'Удалить отмеченные' },
+  'reorder-pages': { ...PDF_RULE, hint: 'Загрузите PDF, чтобы поменять порядок страниц', action: 'Сохранить порядок' },
+  'watermark-pdf': { ...PDF_RULE, action: 'Добавить водяной знак' },
   'jpg-to-pdf': { multi: true, min: 1, check: isImg, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', hint: 'Перетащите JPG или PNG сюда или нажмите, чтобы выбрать', bad: 'Нужны изображения JPG или PNG.', action: 'Создать PDF' },
 };
 
+const PAGE_MODES = { 'split-pdf': 'select', 'delete-pages': 'delete', 'reorder-pages': 'order' };
+
 function toolOptionsHtml(id) {
   if (id === 'rotate-pdf') return `<div class="tool-options show"><h3>Угол поворота</h3><div class="option-group"><select id="opt-angle"><option value="90">90° по часовой стрелке</option><option value="180">180°</option><option value="270">90° против часовой стрелки</option></select></div></div>`;
+  if (id === 'watermark-pdf') return `<div class="tool-options show"><h3>Водяной знак</h3>
+    <div class="option-group"><label for="opt-wm-text">Текст</label><input type="text" id="opt-wm-text" value="ЧЕРНОВИК" maxlength="40" list="wm-presets" /><datalist id="wm-presets"><option value="ЧЕРНОВИК"></option><option value="КОПИЯ"></option><option value="КОНФИДЕНЦИАЛЬНО"></option><option value="ОБРАЗЕЦ"></option></datalist></div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-wm-layout">Расположение</label><select id="opt-wm-layout"><option value="diag">По диагонали</option><option value="center">По центру</option><option value="tile">Плиткой по странице</option></select></div>
+      <div class="option-group"><label for="opt-wm-color">Цвет</label><select id="opt-wm-color"><option value="#6b7280">Серый</option><option value="#dc2626">Красный</option><option value="#2563eb">Синий</option><option value="#000000">Чёрный</option></select></div>
+    </div>
+    <div class="option-group"><label for="opt-wm-opacity">Прозрачность знака</label><select id="opt-wm-opacity"><option value="0.15">Слабая (заметна чуть-чуть)</option><option value="0.3" selected>Средняя</option><option value="0.5">Сильная</option></select></div></div>`;
+  if (id === 'number-pages') return `<div class="tool-options show"><h3>Настройки нумерации</h3>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-pos">Положение</label><select id="opt-pos"><option value="bc">Снизу по центру</option><option value="br">Снизу справа</option><option value="bl">Снизу слева</option><option value="tc">Сверху по центру</option><option value="tr">Сверху справа</option><option value="tl">Сверху слева</option></select></div>
+      <div class="option-group"><label for="opt-fmt">Формат</label><select id="opt-fmt"><option value="n">1, 2, 3</option><option value="of">1 / 10</option><option value="dash">- 1 -</option></select></div>
+    </div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-start">Начать с номера</label><input type="number" id="opt-start" value="1" min="1" /></div>
+      <div class="option-group"><label for="opt-size">Размер шрифта</label><input type="number" id="opt-size" value="12" min="8" max="48" /></div>
+    </div>
+    <label class="check"><input type="checkbox" id="opt-skip" checked /> Без номера на первой странице (титульный лист)</label></div>`;
   if (id === 'compress-pdf') return `<div class="tool-options show"><h3>Режим сжатия</h3><div class="option-group"><select id="opt-mode"><option value="light">Лёгкое — текст остаётся текстом</option><option value="strong">Сильное — страницы станут картинками</option></select><p class="option-hint">Сильное сжатие подходит для сканов: размер падает в разы, но текст перестаёт выделяться.</p></div></div>`;
   return '';
 }
@@ -345,6 +415,86 @@ async function runTool(toolId, files, setBusy) {
     if (diff > 0) return { title: 'PDF сжат!', desc: `${fmtSize(f.size)} → ${fmtSize(bytes.length)} (−${diff}%)`, url: pdfUrl(bytes), name };
     return { title: 'Размер не уменьшился', desc: 'Попробуйте «Сильное сжатие» или оставьте исходный файл.', url: pdfUrl(bytes), name };
   }
+  if (toolId === 'delete-pages') {
+    if (!selectedPages.length) throw new Error('Отметьте страницы, которые нужно удалить.');
+    const src = await PDFDocument.load(await f.arrayBuffer());
+    const keep = src.getPageIndices().filter((i) => !selectedPages.includes(i));
+    if (!keep.length) throw new Error('Нельзя удалить все страницы.');
+    const out = await PDFDocument.create();
+    (await out.copyPages(src, keep)).forEach((p) => out.addPage(p));
+    return { title: 'Готово!', desc: `Удалено страниц: ${selectedPages.length}, осталось: ${keep.length}`, url: pdfUrl(await out.save()), name: `${baseName(f)}-edited.pdf` };
+  }
+  if (toolId === 'reorder-pages') {
+    const src = await PDFDocument.load(await f.arrayBuffer());
+    const out = await PDFDocument.create();
+    (await out.copyPages(src, pageOrder)).forEach((p) => out.addPage(p));
+    return { title: 'Порядок изменён!', desc: `Страниц в документе: ${pageOrder.length}`, url: pdfUrl(await out.save()), name: `${baseName(f)}-reordered.pdf` };
+  }
+  if (toolId === 'watermark-pdf') {
+    const text = document.getElementById('opt-wm-text').value.trim();
+    if (!text) throw new Error('Введите текст водяного знака.');
+    const layout = document.getElementById('opt-wm-layout').value;
+    const color = document.getElementById('opt-wm-color').value;
+    const opacity = Number(document.getElementById('opt-wm-opacity').value);
+    // Текст рисуем в картинку: так работает любая кириллица, а не только латиница
+    const size = 160, font = `bold ${size}px "Segoe UI", Arial, sans-serif`;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = font;
+    const iw = Math.ceil(probe.measureText(text).width) + 40, ih = Math.ceil(size * 1.4);
+    const cv = document.createElement('canvas');
+    cv.width = iw; cv.height = ih;
+    const ctx = cv.getContext('2d');
+    ctx.font = font; ctx.fillStyle = color; ctx.textBaseline = 'middle';
+    ctx.fillText(text, 20, ih / 2);
+    const pdf = await PDFDocument.load(await f.arrayBuffer());
+    const png = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    const img = await pdf.embedPng(await png.arrayBuffer());
+    pdf.getPages().forEach((page) => {
+      const r = ((page.getRotation().angle % 360) + 360) % 360;
+      const { width: w, height: h } = page.getSize();
+      const Wv = r % 180 ? h : w, Hv = r % 180 ? w : h; // страница так, как её видит человек
+      const raw = (vx, vy) => r === 0 ? [vx, vy] : r === 90 ? [w - vy, vx] : r === 180 ? [w - vx, h - vy] : [vy, h - vx];
+      const place = (vx, vy, width, angle) => {
+        const height = (width * ih) / iw, [cx, cy] = raw(vx, vy), a = ((angle + r) * Math.PI) / 180;
+        page.drawImage(img, {
+          x: cx - (width / 2) * Math.cos(a) + (height / 2) * Math.sin(a),
+          y: cy - (width / 2) * Math.sin(a) - (height / 2) * Math.cos(a),
+          width, height, rotate: degrees(angle + r), opacity,
+        });
+      };
+      if (layout === 'tile') {
+        for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) place((i + (j % 2 ? 0 : 0.5)) * (Wv / 3), (j + 0.5) * (Hv / 5), Wv * 0.3, 30);
+      } else if (layout === 'center') place(Wv / 2, Hv / 2, Wv * 0.75, 0);
+      else place(Wv / 2, Hv / 2, Math.hypot(Wv, Hv) * 0.62, 45);
+    });
+    return { title: 'Водяной знак добавлен!', desc: `Страниц: ${pdf.getPageCount()}`, url: pdfUrl(await pdf.save()), name: `${baseName(f)}-watermark.pdf` };
+  }
+  if (toolId === 'number-pages') {
+    const pos = document.getElementById('opt-pos').value;
+    const fmt = document.getElementById('opt-fmt').value;
+    const start = Math.max(1, parseInt(document.getElementById('opt-start').value, 10) || 1);
+    const size = Math.min(48, Math.max(8, parseInt(document.getElementById('opt-size').value, 10) || 12));
+    const skipFirst = document.getElementById('opt-skip').checked;
+    const pdf = await PDFDocument.load(await f.arrayBuffer());
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const pages = pdf.getPages();
+    const last = start + pages.length - 1;
+    pages.forEach((page, i) => {
+      if (skipFirst && i === 0) return;
+      const n = start + i;
+      const text = fmt === 'of' ? `${n} / ${last}` : fmt === 'dash' ? `- ${n} -` : String(n);
+      const r = ((page.getRotation().angle % 360) + 360) % 360;
+      const { width: w, height: h } = page.getSize();
+      const Wv = r % 180 ? h : w, Hv = r % 180 ? w : h; // размеры страницы как её видит человек
+      const tw = font.widthOfTextAtSize(text, size), margin = 28;
+      const vx = pos[1] === 'l' ? margin : pos[1] === 'r' ? Wv - margin - tw : (Wv - tw) / 2;
+      const vy = pos[0] === 'b' ? margin : Hv - margin - size;
+      const [x, y] = r === 0 ? [vx, vy] : r === 90 ? [w - vy, vx] : r === 180 ? [w - vx, h - vy] : [vy, h - vx];
+      page.drawText(text, { x, y, size, font, color: rgb(0.15, 0.15, 0.15), rotate: degrees(r) });
+    });
+    const bytes = await pdf.save();
+    return { title: 'Номера добавлены!', desc: `Пронумеровано страниц: ${pages.length - (skipFirst ? 1 : 0)}`, url: pdfUrl(bytes), name: `${baseName(f)}-numbered.pdf` };
+  }
   if (toolId === 'jpg-to-pdf') {
     const pdf = await PDFDocument.create();
     for (let i = 0; i < files.length; i++) {
@@ -398,7 +548,8 @@ function setupToolLogic(toolId) {
   if (!fileInput || !uploadArea || !rule) return;
   let files = [];
 
-  const canRun = () => files.length >= rule.min && (toolId !== 'split-pdf' || selectedPages.length > 0);
+  const mode = PAGE_MODES[toolId];
+  const canRun = () => files.length >= rule.min && (mode === 'select' ? selectedPages.length > 0 : mode === 'delete' ? selectedPages.length > 0 && selectedPages.length < pageTotal : mode === 'order' ? pageTotal > 0 : true);
 
   function refresh() {
     listEl.innerHTML = files.map((f, i) => `
@@ -410,8 +561,8 @@ function setupToolLogic(toolId) {
       </div>`).join('');
     textEl.textContent = files.length ? (rule.multi ? 'Добавить ещё файлы' : 'Выбрать другой файл') : rule.hint;
     actionBtn.disabled = !canRun();
-    if (toolId === 'split-pdf') {
-      if (files[0]) renderPdfPreview(files[0]); else pagesPreview.classList.remove('show');
+    if (mode) {
+      if (files[0]) renderPdfPreview(files[0]); else { pageTotal = 0; pagesPreview.classList.remove('show'); }
     }
   }
 
@@ -451,34 +602,84 @@ function setupToolLogic(toolId) {
     pagesGrid.innerHTML = '';
     pagesPreview.classList.add('show');
     actionBtn.disabled = true;
+    pageTotal = 0; selectedPages = []; pageOrder = [];
     previewTitle.textContent = 'Анализ документа...';
+    const btnA = document.getElementById('select-all'), btnB = document.getElementById('deselect-all');
+    btnA.hidden = mode === 'delete';
+    btnA.textContent = mode === 'order' ? 'Обратить порядок' : 'Выбрать все';
+    btnB.textContent = mode === 'order' ? 'Сбросить порядок' : mode === 'delete' ? 'Снять отметки' : 'Снять все';
     try {
       const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
       const total = pdf.numPages;
-      selectedPages = Array.from({ length: total }, (_, i) => i);
+      const all = Array.from({ length: total }, (_, i) => i);
+      const cls = mode === 'delete' ? 'marked' : 'selected';
+      pageTotal = total;
+      pageOrder = all.slice();
+      selectedPages = mode === 'select' ? all.slice() : [];
+      const thumbs = [];
       const update = () => {
-        previewTitle.textContent = `Выбрано ${selectedPages.length} из ${total}`;
+        previewTitle.textContent = mode === 'order' ? `Страниц: ${total}. Перетащите или нажмите стрелки` : mode === 'delete' ? `Удалить: ${selectedPages.length} из ${total}` : `Выбрано ${selectedPages.length} из ${total}`;
         actionBtn.disabled = !canRun();
       };
-      update();
-      for (let i = 1; i <= total; i++) {
-        if (files[0] !== file) return; // файл заменили — прерываем
-        const c = await renderToCanvas(await pdf.getPage(i), 0.4);
-        const thumb = document.createElement('div');
-        thumb.className = 'page-thumb selected';
-        thumb.dataset.pageIndex = i - 1;
-        thumb.innerHTML = `<div class="page-thumb__number">${i}</div>`;
-        thumb.prepend(c);
-        thumb.addEventListener('click', () => {
-          const idx = i - 1;
-          if (selectedPages.includes(idx)) { selectedPages = selectedPages.filter((p) => p !== idx); thumb.classList.remove('selected'); }
-          else { selectedPages.push(idx); selectedPages.sort((a, b) => a - b); thumb.classList.add('selected'); }
-          update();
+      const paint = () => {
+        pageOrder.forEach((idx, pos) => {
+          const t = thumbs[idx];
+          if (!t) return;
+          pagesGrid.appendChild(t);
+          t.querySelector('.page-thumb__number').textContent = idx === pos ? String(pos + 1) : `${pos + 1} ← ${idx + 1}`;
         });
+        update();
+      };
+      const move = (idx, d) => {
+        const p = pageOrder.indexOf(idx), q = p + d;
+        if (q < 0 || q >= total) return;
+        [pageOrder[p], pageOrder[q]] = [pageOrder[q], pageOrder[p]];
+        paint();
+      };
+      btnA.onclick = () => {
+        if (mode === 'order') { pageOrder.reverse(); paint(); }
+        else { selectedPages = all.slice(); thumbs.forEach((t) => t && t.classList.add(cls)); update(); }
+      };
+      btnB.onclick = () => {
+        if (mode === 'order') { pageOrder = all.slice(); paint(); }
+        else { selectedPages = []; thumbs.forEach((t) => t && t.classList.remove(cls)); update(); }
+      };
+      let dragIdx = null;
+      update();
+      for (let i = 0; i < total; i++) {
+        if (files[0] !== file) return; // файл заменили — прерываем
+        const c = await renderToCanvas(await pdf.getPage(i + 1), 0.35);
+        const thumb = document.createElement('div');
+        thumb.className = 'page-thumb' + (mode === 'select' ? ' selected' : '');
+        thumb.innerHTML = `<div class="page-thumb__number">${i + 1}</div>`;
+        thumb.prepend(c);
+        if (mode === 'order') {
+          thumb.draggable = true;
+          thumb.classList.add('draggable');
+          thumb.insertAdjacentHTML('beforeend', '<div class="page-thumb__move"><button type="button" data-d="-1" aria-label="Левее">‹</button><button type="button" data-d="1" aria-label="Правее">›</button></div>');
+          thumb.querySelector('.page-thumb__move').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) move(i, Number(b.dataset.d)); });
+          thumb.addEventListener('dragstart', () => { dragIdx = i; thumb.classList.add('dragging'); });
+          thumb.addEventListener('dragend', () => { thumb.classList.remove('dragging'); pagesGrid.querySelectorAll('.drop-target').forEach((t) => t.classList.remove('drop-target')); });
+          thumb.addEventListener('dragover', (e) => { e.preventDefault(); thumb.classList.add('drop-target'); });
+          thumb.addEventListener('dragleave', () => thumb.classList.remove('drop-target'));
+          thumb.addEventListener('drop', (e) => {
+            e.preventDefault();
+            thumb.classList.remove('drop-target');
+            if (dragIdx === null || dragIdx === i) return;
+            pageOrder.splice(pageOrder.indexOf(dragIdx), 1);
+            pageOrder.splice(pageOrder.indexOf(i), 0, dragIdx);
+            paint();
+          });
+        } else {
+          thumb.addEventListener('click', () => {
+            if (selectedPages.includes(i)) { selectedPages = selectedPages.filter((p) => p !== i); thumb.classList.remove(cls); }
+            else { selectedPages.push(i); selectedPages.sort((a, b) => a - b); thumb.classList.add(cls); }
+            update();
+          });
+        }
+        thumbs[i] = thumb;
         pagesGrid.appendChild(thumb);
       }
-      document.getElementById('select-all').onclick = () => { selectedPages = Array.from({ length: total }, (_, i) => i); pagesGrid.querySelectorAll('.page-thumb').forEach((t) => t.classList.add('selected')); update(); };
-      document.getElementById('deselect-all').onclick = () => { selectedPages = []; pagesGrid.querySelectorAll('.page-thumb').forEach((t) => t.classList.remove('selected')); update(); };
     } catch (error) {
       console.error(error);
       showToast('error', 'Ошибка', 'Не удалось прочитать PDF. Возможно, он повреждён или защищён паролем.');
@@ -601,7 +802,9 @@ function initMouseFollower() {
 
 // --- 9. Инициализация ---
 document.addEventListener('DOMContentLoaded', () => {
-  window.addEventListener('hashchange', navigate);
+  document.querySelectorAll('a[data-path]').forEach((a) => { a.href = L(a.dataset.path); });
+  window.addEventListener('popstate', navigate);
+  document.addEventListener('click', onLinkClick);
   navigate();
   initTheme();
   initMouseFollower();
