@@ -250,7 +250,8 @@ main { padding-top: 80px; min-height: 100vh; }
   .section-title { font-size: 2.2rem; }
   .tools-grid { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: 1fr; gap: 40px; }
-  /* --- Стили для панели настроек инструмента --- */
+}
+/* --- Стили для панели настроек инструмента --- */
 .tool-options {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -571,4 +572,75 @@ main { padding-top: 80px; min-height: 100vh; }
   justify-content: center;
   margin-top: 20px;
 }
+
+/* ================= v2: улучшения ================= */
+:root { --brand: #4f46e5; --brand-2: #06b6d4; }
+[data-theme="dark"] { --brand: #818cf8; --brand-2: #22d3ee; }
+
+/* Текст можно выделять и копировать */
+body { user-select: auto; -webkit-user-select: auto; caret-color: auto; }
+
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+
+/* Шапка */
+.header__actions { display: flex; align-items: center; gap: 12px; }
+.header { transition: box-shadow 0.3s, background-color 0.3s, border-color 0.3s; }
+.nav__link { position: relative; }
+.nav__link::after { content: ''; position: absolute; left: 0; bottom: -6px; width: 100%; height: 2px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform 0.3s; }
+.nav__link:hover::after, .nav__link.active::after { transform: scaleX(1); }
+.menu-toggle { display: none; background: var(--surface); border: 1px solid var(--border); color: var(--text-main); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; align-items: center; justify-content: center; }
+
+/* Заголовок героя */
+.hero__title span { background: linear-gradient(90deg, var(--brand), var(--brand-2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-decoration: none; }
+.step-number { color: color-mix(in srgb, var(--brand) 25%, var(--border)); }
+.tool-card:hover { border-color: var(--brand); box-shadow: 0 14px 40px color-mix(in srgb, var(--brand) 18%, transparent); }
+.tool-card:hover .tool-card__icon, .tool-card[style*="cursor: default"]:hover .tool-card__icon { background: var(--brand); border-color: var(--brand); color: #fff; }
+.quick-tools { padding-top: 60px; padding-bottom: 40px; }
+.quick-tools .tool-card { padding: 24px; }
+.quick-tools .tool-card__title { font-size: 1.2rem; margin-bottom: 8px; }
+
+/* Страница инструмента */
+.tool-page__icon { display: inline-flex; align-items: center; justify-content: center; width: 88px; height: 88px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); color: var(--brand); margin-bottom: 24px; }
+.tool-page__icon svg { width: 44px; height: 44px; }
+.upload-area { padding: 64px 20px; }
+.upload-area:hover, .upload-area:focus-visible, .upload-area.dragover { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+
+/* Список файлов */
+.file-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; text-align: left; }
+.file-item { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 10px 16px; animation: fade-in 0.25s ease; }
+.file-item__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.file-item__size { color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; }
+.file-item__btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); cursor: pointer; font-size: 1rem; line-height: 1; transition: all 0.2s; }
+.file-item__btn:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
+.file-item__btn:disabled { opacity: 0.3; cursor: default; }
+
+.btn:not(:disabled) { box-shadow: 0 8px 24px color-mix(in srgb, var(--text-main) 18%, transparent); }
+.page-thumb.selected { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.page-thumb.selected::after { background: var(--brand); color: #fff; }
+.tool-options { margin: 0 auto 24px; }
+
+.footer a { color: var(--text-muted); text-decoration: none; margin: 0 10px; }
+.footer a:hover { color: var(--text-main); }
+
+@media (max-width: 768px) {
+  .menu-toggle { display: flex; }
+  .header { padding: 12px 0; }
+  .nav { display: flex !important; position: fixed; top: 64px; left: 0; right: 0; flex-direction: column; align-items: stretch; gap: 0; background: var(--bg); border-bottom: 1px solid var(--border); padding: 4px 20px 12px; transform: translateY(-20px); opacity: 0; pointer-events: none; transition: transform 0.3s, opacity 0.3s; }
+  .menu-open .nav { transform: none; opacity: 1; pointer-events: auto; }
+  .nav__link { padding: 14px 0; font-size: 1.1rem; border-bottom: 1px solid var(--border); }
+  .nav__link::after { display: none; }
+  .hero { padding: 110px 20px 60px; }
+  .hero__title { font-size: 2.8rem; }
+  .section, .steps-section { padding: 64px 0; }
+  .cta-section { padding: 80px 20px; }
+  .cta-title { font-size: 2.4rem; }
+  .tool-page { padding: 30px 16px 70px; }
+  .tool-page__title { font-size: 2.1rem; }
+  .upload-area { padding: 44px 16px; }
+  .file-item__size { display: none; }
+  .toast { bottom: 16px; padding: 16px; flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

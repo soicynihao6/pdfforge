@@ -2,6 +2,7 @@
 import { PDFDocument, degrees } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import JSZip from 'jszip';
 
 // Настройка воркера для pdfjs
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -149,7 +150,7 @@ const pages = {
         <div class="tech-stack">
           <h3>Технологии под капотом</h3>
           <p style="color: var(--text-muted); margin-bottom: 30px;">Мы используем только современные и безопасные инструменты.</p>
-          <div class="tech-tags"><span class="tech-tag">Vanilla JS</span><span class="tech-tag">Vite</span><span class="tech-tag">pdf-lib</span><span class="tech-tag">Canvas API</span><span class="tech-tag">WebAssembly</span></div>
+          <div class="tech-tags"><span class="tech-tag">Vanilla JS</span><span class="tech-tag">Vite</span><span class="tech-tag">pdf-lib</span><span class="tech-tag">Canvas API</span><span class="tech-tag">pdf.js</span></div>
         </div>
       </div>
     </div>
@@ -177,12 +178,17 @@ const pages = {
   `
 };
 
+const quickToolsHtml = () => `<section class="section quick-tools"><div class="container"><h2 class="section-title">Выберите инструмент</h2><div class="tools-grid">${toolsData.map(t => `<a href="#/tool/${t.id}" class="tool-card"><span class="tool-card__icon">${t.icon}</span><h3 class="tool-card__title">${t.title}</h3><p class="tool-card__desc">${t.desc}</p></a>`).join('')}</div></div></section>`;
+const _home = pages.home;
+pages.home = () => _home().replace('<section class="section">', quickToolsHtml() + '<section class="section">');
+
 // --- 3. Роутер ---
 const appContent = document.getElementById('app-content');
 let selectedPages = [];
 
 function navigate() {
   let path = window.location.hash.replace('#', '') || '/';
+  document.body.classList.remove('menu-open');
   appContent.innerHTML = '';
   selectedPages = [];
   
@@ -194,11 +200,7 @@ function navigate() {
     const toolId = path.split('/')[2];
     const tool = toolsData.find(t => t.id === toolId);
     if (tool) {
-      const acceptType = toolId === 'jpg-to-pdf' ? 'image/jpeg' : 'application/pdf';
-      let instruction = 'Нажмите или перетащите PDF-файлы сюда';
-      
-      if (toolId === 'jpg-to-pdf') instruction = 'Нажмите или перетащите JPG-картинки';
-      if (toolId === 'split-pdf') instruction = 'Загрузите один PDF-файл, чтобы выбрать страницы';
+      const rule = TOOL_RULES[toolId];
 
       let splitPreviewHtml = '';
       if (toolId === 'split-pdf') {
@@ -223,14 +225,16 @@ function navigate() {
           <p class="tool-page__desc">${tool.desc}</p>
           
           <div class="upload-area" onclick="document.getElementById('file-upload').click()">
-            <p class="upload-area__text">${instruction}</p>
-            <input type="file" id="file-upload" multiple accept="${acceptType}" />
+            <p class="upload-area__text">${rule.hint}</p>
+            <input type="file" id="file-upload" ${rule.multi ? 'multiple' : ''} accept="${rule.accept}" />
           </div>
           
+          <div class="file-list" id="file-list"></div>
+          ${toolOptionsHtml(toolId)}
           ${splitPreviewHtml}
           
           <div class="extract-btn-container">
-            <button class="btn" id="action-btn" disabled>Выполнить</button>
+            <button class="btn" id="action-btn" disabled>${rule.action}</button>
           </div>
         </div>
       `;
@@ -253,225 +257,259 @@ function updateNavLinks(path) {
 }
 
 // --- 4. Логика инструментов ---
+const fmtSize = (b) => b < 1024 ? `${b} Б` : b < 1048576 ? `${(b / 1024).toFixed(1)} КБ` : `${(b / 1048576).toFixed(2)} МБ`;
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const isImg = (f) => /^image\/(jpeg|png)$/.test(f.type) || /\.(jpe?g|png)$/i.test(f.name);
+const baseName = (f) => f.name.replace(/\.[^.]+$/, '');
+const pdfUrl = (bytes) => URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+const toJpeg = (c, q) => new Promise((res) => c.toBlob(res, 'image/jpeg', q));
+
+const PDF_RULE = { multi: false, min: 1, check: isPdf, accept: '.pdf,application/pdf', hint: 'Перетащите PDF сюда или нажмите, чтобы выбрать', bad: 'Нужен файл в формате PDF.' };
+const TOOL_RULES = {
+  'merge-pdf': { ...PDF_RULE, multi: true, min: 2, hint: 'Перетащите PDF-файлы сюда или нажмите, чтобы выбрать', action: 'Объединить' },
+  'split-pdf': { ...PDF_RULE, hint: 'Загрузите один PDF, чтобы выбрать страницы', action: 'Извлечь страницы' },
+  'compress-pdf': { ...PDF_RULE, action: 'Сжать' },
+  'pdf-to-jpg': { ...PDF_RULE, action: 'Конвертировать' },
+  'rotate-pdf': { ...PDF_RULE, action: 'Повернуть' },
+  'jpg-to-pdf': { multi: true, min: 1, check: isImg, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', hint: 'Перетащите JPG или PNG сюда или нажмите, чтобы выбрать', bad: 'Нужны изображения JPG или PNG.', action: 'Создать PDF' },
+};
+
+function toolOptionsHtml(id) {
+  if (id === 'rotate-pdf') return `<div class="tool-options show"><h3>Угол поворота</h3><div class="option-group"><select id="opt-angle"><option value="90">90° по часовой стрелке</option><option value="180">180°</option><option value="270">90° против часовой стрелки</option></select></div></div>`;
+  if (id === 'compress-pdf') return `<div class="tool-options show"><h3>Режим сжатия</h3><div class="option-group"><select id="opt-mode"><option value="light">Лёгкое — текст остаётся текстом</option><option value="strong">Сильное — страницы станут картинками</option></select><p class="option-hint">Сильное сжатие подходит для сканов: размер падает в разы, но текст перестаёт выделяться.</p></div></div>`;
+  return '';
+}
+
+async function renderToCanvas(page, scale) {
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c;
+}
+
+async function runTool(toolId, files, setBusy) {
+  const f = files[0];
+  if (toolId === 'merge-pdf') {
+    const out = await PDFDocument.create();
+    let total = 0;
+    for (let i = 0; i < files.length; i++) {
+      setBusy(`Объединяю ${i + 1} из ${files.length}...`);
+      const src = await PDFDocument.load(await files[i].arrayBuffer());
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach((p) => out.addPage(p));
+      total += pages.length;
+    }
+    const bytes = await out.save();
+    return { title: 'PDF объединены!', desc: `Файлов: ${files.length}, страниц: ${total}, ${fmtSize(bytes.length)}`, url: pdfUrl(bytes), name: 'merged.pdf' };
+  }
+  if (toolId === 'split-pdf') {
+    if (!selectedPages.length) throw new Error('Выберите хотя бы одну страницу.');
+    const src = await PDFDocument.load(await f.arrayBuffer());
+    const out = await PDFDocument.create();
+    (await out.copyPages(src, selectedPages)).forEach((p) => out.addPage(p));
+    const bytes = await out.save();
+    return { title: 'Готово!', desc: `Извлечено страниц: ${selectedPages.length}`, url: pdfUrl(bytes), name: `${baseName(f)}-extracted.pdf` };
+  }
+  if (toolId === 'rotate-pdf') {
+    const angle = Number(document.getElementById('opt-angle').value);
+    const pdf = await PDFDocument.load(await f.arrayBuffer());
+    pdf.getPages().forEach((p) => p.setRotation(degrees((p.getRotation().angle + angle) % 360)));
+    return { title: 'PDF повёрнут!', desc: `Все страницы повёрнуты на ${angle}°.`, url: pdfUrl(await pdf.save()), name: `${baseName(f)}-rotated.pdf` };
+  }
+  if (toolId === 'compress-pdf') {
+    let bytes;
+    if (document.getElementById('opt-mode').value === 'strong') {
+      const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      const out = await PDFDocument.create();
+      for (let i = 1; i <= doc.numPages; i++) {
+        setBusy(`Страница ${i} из ${doc.numPages}...`);
+        const page = await doc.getPage(i);
+        const size = page.getViewport({ scale: 1 });
+        const c = await renderToCanvas(page, 1.5);
+        const img = await out.embedJpg(await (await toJpeg(c, 0.6)).arrayBuffer());
+        out.addPage([size.width, size.height]).drawImage(img, { x: 0, y: 0, width: size.width, height: size.height });
+        c.width = c.height = 0;
+      }
+      bytes = await out.save();
+    } else {
+      const pdf = await PDFDocument.load(await f.arrayBuffer());
+      pdf.setTitle(''); pdf.setAuthor(''); pdf.setSubject(''); pdf.setKeywords([]); pdf.setProducer(''); pdf.setCreator('');
+      bytes = await pdf.save({ useObjectStreams: true });
+    }
+    const diff = Math.round((1 - bytes.length / f.size) * 100);
+    const name = `${baseName(f)}-compressed.pdf`;
+    if (diff > 0) return { title: 'PDF сжат!', desc: `${fmtSize(f.size)} → ${fmtSize(bytes.length)} (−${diff}%)`, url: pdfUrl(bytes), name };
+    return { title: 'Размер не уменьшился', desc: 'Попробуйте «Сильное сжатие» или оставьте исходный файл.', url: pdfUrl(bytes), name };
+  }
+  if (toolId === 'jpg-to-pdf') {
+    const pdf = await PDFDocument.create();
+    for (let i = 0; i < files.length; i++) {
+      setBusy(`Добавляю ${i + 1} из ${files.length}...`);
+      const file = files[i];
+      let img;
+      if (/png/i.test(file.type) || /\.png$/i.test(file.name)) {
+        img = await pdf.embedPng(await file.arrayBuffer());
+      } else {
+        // через canvas, чтобы учесть поворот фото с телефона (EXIF)
+        const bmp = await createImageBitmap(file);
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        img = await pdf.embedJpg(await (await toJpeg(c, 0.92)).arrayBuffer());
+      }
+      pdf.addPage([img.width, img.height]).drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
+    }
+    const bytes = await pdf.save();
+    return { title: 'PDF создан!', desc: `Страниц: ${files.length}, ${fmtSize(bytes.length)}`, url: pdfUrl(bytes), name: 'images.pdf' };
+  }
+  if (toolId === 'pdf-to-jpg') {
+    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    const zip = new JSZip();
+    let single = null;
+    for (let i = 1; i <= doc.numPages; i++) {
+      setBusy(`Страница ${i} из ${doc.numPages}...`);
+      const c = await renderToCanvas(await doc.getPage(i), 2);
+      const blob = await toJpeg(c, 0.92);
+      c.width = c.height = 0;
+      single = blob;
+      zip.file(`${baseName(f)}-${String(i).padStart(3, '0')}.jpg`, blob);
+    }
+    if (doc.numPages === 1) return { title: 'Готово!', desc: 'Страница сохранена как JPG.', url: URL.createObjectURL(single), name: `${baseName(f)}.jpg` };
+    setBusy('Упаковываю в ZIP...');
+    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    return { title: 'Готово!', desc: `Страниц: ${doc.numPages}, архив ${fmtSize(zipBlob.size)}`, url: URL.createObjectURL(zipBlob), name: `${baseName(f)}-pages.zip` };
+  }
+}
+
 function setupToolLogic(toolId) {
+  const rule = TOOL_RULES[toolId];
   const fileInput = document.getElementById('file-upload');
   const actionBtn = document.getElementById('action-btn');
   const textEl = document.querySelector('.upload-area__text');
   const uploadArea = document.querySelector('.upload-area');
-  
+  const listEl = document.getElementById('file-list');
   const pagesPreview = document.getElementById('pages-preview');
   const pagesGrid = document.getElementById('pages-grid');
   const previewTitle = document.getElementById('preview-title');
+  if (!fileInput || !uploadArea || !rule) return;
+  let files = [];
 
-  if (!fileInput || !uploadArea) return;
+  const canRun = () => files.length >= rule.min && (toolId !== 'split-pdf' || selectedPages.length > 0);
 
-  // 1. Обработка выбора файлов
-  fileInput.addEventListener('change', async (e) => {
-    if (e.target.files.length > 0) {
-      if (toolId === 'split-pdf') {
-        if (e.target.files.length > 1) {
-          showToast('error', 'Ошибка', 'Для извлечения страниц выберите только 1 файл.');
-          fileInput.value = '';
-          return;
-        }
-        textEl.textContent = `Файл выбран`;
-        await renderPdfPreview(e.target.files[0]);
-      } else {
-        textEl.textContent = `Выбрано файлов: ${e.target.files.length}`;
-        actionBtn.disabled = false;
-      }
-    } else {
-      textEl.textContent = 'Нажмите или перетащите файлы сюда';
-      actionBtn.disabled = true;
-      if (pagesPreview) pagesPreview.classList.remove('show');
+  function refresh() {
+    listEl.innerHTML = files.map((f, i) => `
+      <div class="file-item">
+        <span class="file-item__name">${esc(f.name)}</span>
+        <span class="file-item__size">${fmtSize(f.size)}</span>
+        ${rule.multi && files.length > 1 ? `<button class="file-item__btn" data-act="up" data-i="${i}" aria-label="Выше" ${i === 0 ? 'disabled' : ''}>↑</button><button class="file-item__btn" data-act="down" data-i="${i}" aria-label="Ниже" ${i === files.length - 1 ? 'disabled' : ''}>↓</button>` : ''}
+        <button class="file-item__btn" data-act="del" data-i="${i}" aria-label="Убрать">×</button>
+      </div>`).join('');
+    textEl.textContent = files.length ? (rule.multi ? 'Добавить ещё файлы' : 'Выбрать другой файл') : rule.hint;
+    actionBtn.disabled = !canRun();
+    if (toolId === 'split-pdf') {
+      if (files[0]) renderPdfPreview(files[0]); else pagesPreview.classList.remove('show');
     }
-  });
+  }
 
-  // 2. Drag and Drop
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-    uploadArea.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
-  });
-  ['dragenter', 'dragover'].forEach(eventName => uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'), false));
-  ['dragleave', 'drop'].forEach(eventName => uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'), false));
+  function addFiles(list) {
+    const incoming = Array.from(list);
+    const ok = incoming.filter(rule.check);
+    if (ok.length < incoming.length) showToast('error', 'Неверный формат', rule.bad);
+    if (!ok.length) return;
+    if (!rule.multi && ok.length > 1) showToast('error', 'Нужен один файл', 'Взят только первый файл.');
+    files = rule.multi ? files.concat(ok) : [ok[0]];
+    refresh();
+  }
 
-  uploadArea.addEventListener('drop', async (e) => {
-    const files = e.dataTransfer.files;
-    const acceptType = toolId === 'jpg-to-pdf' ? 'image/jpeg' : 'application/pdf';
-    const validFiles = Array.from(files).filter(file => file.type === acceptType);
+  fileInput.addEventListener('change', (e) => { addFiles(e.target.files); fileInput.value = ''; });
 
-    if (validFiles.length > 0) {
-      if (toolId === 'split-pdf' && validFiles.length > 1) {
-        showToast('error', 'Ошибка', 'Перетащите только 1 PDF-файл.');
-        return;
-      }
-      const dataTransfer = new DataTransfer();
-      validFiles.forEach(file => dataTransfer.items.add(file));
-      fileInput.files = dataTransfer.files;
-      
-      if (toolId === 'split-pdf') {
-        textEl.textContent = `Файл выбран`;
-        await renderPdfPreview(validFiles[0]);
-      } else {
-        textEl.textContent = `Выбрано файлов: ${fileInput.files.length}`;
-        actionBtn.disabled = false;
-      }
-    } else {
-      showToast('error', 'Неверный формат', `Пожалуйста, перетащите файлы формата ${acceptType}.`);
+  uploadArea.tabIndex = 0;
+  uploadArea.setAttribute('role', 'button');
+  uploadArea.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((n) => uploadArea.addEventListener(n, (e) => { e.preventDefault(); e.stopPropagation(); }));
+  ['dragenter', 'dragover'].forEach((n) => uploadArea.addEventListener(n, () => uploadArea.classList.add('dragover')));
+  ['dragleave', 'drop'].forEach((n) => uploadArea.addEventListener(n, () => uploadArea.classList.remove('dragover')));
+  uploadArea.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+
+  listEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const i = Number(btn.dataset.i);
+    if (btn.dataset.act === 'del') files.splice(i, 1);
+    else {
+      const j = btn.dataset.act === 'up' ? i - 1 : i + 1;
+      [files[i], files[j]] = [files[j], files[i]];
     }
+    refresh();
   });
 
-  // --- Рендеринг превью ---
   async function renderPdfPreview(file) {
-    if (!pagesPreview || !pagesGrid) return;
-    
     pagesGrid.innerHTML = '';
     pagesPreview.classList.add('show');
     actionBtn.disabled = true;
-    textEl.textContent = 'Анализ документа...';
-
+    previewTitle.textContent = 'Анализ документа...';
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-      const pdf = await loadingTask.promise;
-      const totalPages = pdf.numPages;
-
-      selectedPages = Array.from({ length: totalPages }, (_, i) => i);
-      previewTitle.textContent = `Выберите страницы (всего ${totalPages})`;
-
-      for (let i = 1; i <= totalPages; i++) {
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 0.4 });
-        
-        const canvas = document.createElement('canvas');
-        const context = canvas.getContext('2d');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-
-        await page.render({ canvasContext: context, viewport }).promise;
-
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const total = pdf.numPages;
+      selectedPages = Array.from({ length: total }, (_, i) => i);
+      const update = () => {
+        previewTitle.textContent = `Выбрано ${selectedPages.length} из ${total}`;
+        actionBtn.disabled = !canRun();
+      };
+      update();
+      for (let i = 1; i <= total; i++) {
+        if (files[0] !== file) return; // файл заменили — прерываем
+        const c = await renderToCanvas(await pdf.getPage(i), 0.4);
         const thumb = document.createElement('div');
         thumb.className = 'page-thumb selected';
         thumb.dataset.pageIndex = i - 1;
-        
-        thumb.innerHTML = `
-          <canvas></canvas>
-          <div class="page-thumb__number">${i}</div>
-        `;
-        thumb.querySelector('canvas').replaceWith(canvas);
-
+        thumb.innerHTML = `<div class="page-thumb__number">${i}</div>`;
+        thumb.prepend(c);
         thumb.addEventListener('click', () => {
-          const idx = parseInt(thumb.dataset.pageIndex);
-          if (selectedPages.includes(idx)) {
-            selectedPages = selectedPages.filter(p => p !== idx);
-            thumb.classList.remove('selected');
-          } else {
-            selectedPages.push(idx);
-            selectedPages.sort((a, b) => a - b);
-            thumb.classList.add('selected');
-          }
-          previewTitle.textContent = `Выберите страницы (выбрано ${selectedPages.length} из ${totalPages})`;
-          actionBtn.disabled = selectedPages.length === 0;
+          const idx = i - 1;
+          if (selectedPages.includes(idx)) { selectedPages = selectedPages.filter((p) => p !== idx); thumb.classList.remove('selected'); }
+          else { selectedPages.push(idx); selectedPages.sort((a, b) => a - b); thumb.classList.add('selected'); }
+          update();
         });
-
         pagesGrid.appendChild(thumb);
       }
-
-      previewTitle.textContent = `Выберите страницы (всего ${totalPages})`;
-      actionBtn.disabled = false;
-      textEl.textContent = `PDF загружен`;
-
-      document.getElementById('select-all').onclick = () => {
-        selectedPages = Array.from({ length: totalPages }, (_, i) => i);
-        document.querySelectorAll('.page-thumb').forEach(t => t.classList.add('selected'));
-        previewTitle.textContent = `Выберите страницы (выбрано ${selectedPages.length} из ${totalPages})`;
-        actionBtn.disabled = false;
-      };
-      
-      document.getElementById('deselect-all').onclick = () => {
-        selectedPages = [];
-        document.querySelectorAll('.page-thumb').forEach(t => t.classList.remove('selected'));
-        previewTitle.textContent = `Выберите страницы (выбрано ${selectedPages.length} из ${totalPages})`;
-        actionBtn.disabled = true;
-      };
-
+      document.getElementById('select-all').onclick = () => { selectedPages = Array.from({ length: total }, (_, i) => i); pagesGrid.querySelectorAll('.page-thumb').forEach((t) => t.classList.add('selected')); update(); };
+      document.getElementById('deselect-all').onclick = () => { selectedPages = []; pagesGrid.querySelectorAll('.page-thumb').forEach((t) => t.classList.remove('selected')); update(); };
     } catch (error) {
       console.error(error);
-      showToast('error', 'Ошибка', 'Не удалось отобразить страницы.');
+      showToast('error', 'Ошибка', 'Не удалось прочитать PDF. Возможно, он повреждён или защищён паролем.');
       pagesPreview.classList.remove('show');
     }
   }
 
-  // 3. Обработка кнопки "Выполнить"
   actionBtn.addEventListener('click', async () => {
-    const files = fileInput.files;
-    if (files.length === 0) return;
-
-    actionBtn.textContent = 'Обработка...';
-    actionBtn.disabled = true;
-
+    if (!canRun()) return;
+    const setBusy = (t) => { actionBtn.textContent = t; actionBtn.disabled = true; };
+    setBusy('Обработка...');
     try {
-      if (toolId === 'split-pdf') {
-        if (selectedPages.length === 0) throw new Error('Выберите хотя бы одну страницу.');
-        
-        const arrayBuffer = await files[0].arrayBuffer();
-        const pdf = await PDFDocument.load(arrayBuffer);
-        const newPdf = await PDFDocument.create();
-        
-        const copiedPages = await newPdf.copyPages(pdf, selectedPages);
-        copiedPages.forEach(page => newPdf.addPage(page));
-        
-        const bytes = await newPdf.save();
-        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-        showToast('success', 'Готово!', `Извлечено страниц: ${selectedPages.length}`, url, 'extracted.pdf');
-      }
-      else if (toolId === 'merge-pdf') {
-        const mergedPdf = await PDFDocument.create();
-        for (const file of files) {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdf = await PDFDocument.load(arrayBuffer);
-          const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-          copiedPages.forEach((page) => mergedPdf.addPage(page));
-        }
-        const mergedPdfBytes = await mergedPdf.save();
-        const url = URL.createObjectURL(new Blob([mergedPdfBytes], { type: 'application/pdf' }));
-        showToast('success', 'PDF объединены!', 'Нажмите, чтобы скачать.', url, 'merged.pdf');
-      }
-      else if (toolId === 'compress-pdf') {
-        const arrayBuffer = await files[0].arrayBuffer();
-        const pdf = await PDFDocument.load(arrayBuffer);
-        pdf.setTitle(''); pdf.setAuthor(''); pdf.setSubject(''); pdf.setKeywords([]); pdf.setProducer(''); pdf.setCreator('');
-        const compressedBytes = await pdf.save();
-        const url = URL.createObjectURL(new Blob([compressedBytes], { type: 'application/pdf' }));
-        showToast('success', 'PDF сжат!', 'Размер файла уменьшен.', url, 'compressed.pdf');
-      }
-      else if (toolId === 'jpg-to-pdf') {
-        const pdf = await PDFDocument.create();
-        for (const file of files) {
-          const arrayBuffer = await file.arrayBuffer();
-          const image = await pdf.embedJpg(arrayBuffer);
-          const page = pdf.addPage([image.width, image.height]);
-          page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-        }
-        const pdfBytes = await pdf.save();
-        const url = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
-        showToast('success', 'PDF создан!', 'Изображения объединены в PDF.', url, 'images.pdf');
-      }
-      else if (toolId === 'rotate-pdf') {
-        const arrayBuffer = await files[0].arrayBuffer();
-        const pdf = await PDFDocument.load(arrayBuffer);
-        const pages = pdf.getPages();
-        pages.forEach(page => page.setRotation(degrees(90)));
-        const rotatedBytes = await pdf.save();
-        const url = URL.createObjectURL(new Blob([rotatedBytes], { type: 'application/pdf' }));
-        showToast('success', 'PDF повернут!', 'Все страницы повернуты на 90°.', url, 'rotated.pdf');
-      }
+      const r = await runTool(toolId, files, setBusy);
+      showToast('success', r.title, r.desc, r.url, r.name);
     } catch (error) {
       console.error(error);
-      showToast('error', 'Ошибка', error.message || 'Убедитесь, что выбраны корректные файлы.');
+      const msg = /encrypt/i.test(error.message) ? 'Файл защищён паролем — сначала снимите защиту.' : (error.message || 'Не удалось обработать файл.');
+      showToast('error', 'Ошибка', msg);
     } finally {
-      actionBtn.textContent = 'Выполнить';
-      actionBtn.disabled = false;
+      actionBtn.textContent = rule.action;
+      actionBtn.disabled = !canRun();
     }
+  });
+}
+
+function initMenu() {
+  const btn = document.getElementById('menu-toggle');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const open = document.body.classList.toggle('menu-open');
+    btn.setAttribute('aria-expanded', String(open));
   });
 }
 
@@ -499,7 +537,7 @@ function showToast(type, title, desc, downloadUrl = null, fileName = '') {
     toast.classList.remove('show');
     setTimeout(() => toast.remove(), 400);
   });
-  setTimeout(() => { if (toast.parentNode) { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); } }, downloadUrl ? 15000 : 5000);
+  setTimeout(() => { if (toast.parentNode) { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); } }, downloadUrl ? 30000 : 5000);
 }
 
 // --- 6. Логика FAQ ---
@@ -519,7 +557,7 @@ function initTheme() {
   const themeToggle = document.getElementById('theme-toggle');
   const themeIcon = document.getElementById('theme-icon');
   if (!themeToggle) return;
-  const savedTheme = localStorage.getItem('pdfforge-theme') || 'light';
+  const savedTheme = localStorage.getItem('pdfforge-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.setAttribute('data-theme', savedTheme);
   updateThemeIcon(savedTheme, themeIcon);
   themeToggle.addEventListener('click', () => {
@@ -544,6 +582,7 @@ function updateThemeIcon(theme, iconEl) {
 function initMouseFollower() {
   const follower = document.getElementById('mouse-follower');
   if (!follower) return;
+  if (!matchMedia('(hover: hover)').matches) { follower.remove(); return; }
   let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
   let currentX = mouseX, currentY = mouseY;
   window.addEventListener('mousemove', (e) => {
@@ -566,4 +605,5 @@ document.addEventListener('DOMContentLoaded', () => {
   navigate();
   initTheme();
   initMouseFollower();
+  initMenu();
 });

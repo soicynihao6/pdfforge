@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>PDFForge — Инструменты для PDF</title>
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <title>PDFForge — бесплатные инструменты для PDF онлайн</title>
+    <meta name="description" content="Объединяйте, сжимайте и поворачивайте PDF, переводите PDF в JPG и обратно прямо в браузере. Бесплатно, без регистрации, файлы не покидают ваше устройство." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>try{var t=localStorage.getItem('pdfforge-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
@@ -14,18 +17,22 @@
     <header class="header">
       <div class="container header__container">
         <a href="#/" class="logo"><span class="logo__icon">⚒️</span> PDFForge</a>
-        <nav class="nav">
+        <nav class="nav" id="main-nav">
           <a href="#/" class="nav__link">Главная</a>
           <a href="#/tools" class="nav__link">Инструменты</a>
           <a href="#/about" class="nav__link">О сервисе</a>
           <a href="#/faq" class="nav__link">FAQ</a>
-          
+        </nav>
+        <div class="header__actions">
           <button id="theme-toggle" class="theme-toggle" aria-label="Переключить тему">
             <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
-        </nav>
+          <button id="menu-toggle" class="menu-toggle" aria-label="Меню" aria-expanded="false" aria-controls="main-nav">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -33,7 +40,8 @@
 
     <footer class="footer">
       <div class="container">
-        <p>&copy; 2026 PDFForge. Все права защищены.</p>
+        <p><a href="#/tools">Инструменты</a><a href="#/about">О сервисе</a><a href="#/faq">FAQ</a></p>
+        <p style="margin-top:12px">&copy; 2026 PDFForge. Файлы обрабатываются в вашем браузере и никуда не отправляются.</p>
       </div>
     </footer>
 
