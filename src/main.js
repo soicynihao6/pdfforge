@@ -8,6 +8,23 @@ import { routeMeta, toolSeoHtml, FAQ, BASE } from './seo.js';
 // Настройка воркера для pdfjs
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
+// Счётчик посещений без cookie (goatcounter.com). Впишите сюда имя своего аккаунта, например 'pdfforge' — и он включится.
+const GOATCOUNTER = '';
+function initStats() {
+  if (!GOATCOUNTER) return;
+  const s = document.createElement('script');
+  s.async = true;
+  s.dataset.goatcounter = `https://${GOATCOUNTER}.goatcounter.com/count`;
+  s.dataset.goatcounterSettings = '{"no_onload":true}';
+  s.src = 'https://gc.zgo.at/count.js';
+  s.onload = () => track(currentPath());
+  document.head.appendChild(s);
+}
+function track(path, event) {
+  const gc = window.goatcounter;
+  if (gc && gc.count) gc.count(event ? { path: path, title: path, event: true } : { path: path === '/' ? '/' : path + '/' });
+}
+
 // Адреса сайта: обычные ссылки вида /pdfforge/tools/merge-pdf/ вместо #
 const L = (p = '') => BASE + (p ? p.replace(/\/?$/, '/') : '');
 function currentPath() {
@@ -29,6 +46,7 @@ const toolsData = [
   { id: 'delete-pages', title: 'Удалить страницы', desc: 'Отметьте лишние страницы и уберите их из документа.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>` },
   { id: 'reorder-pages', title: 'Переставить страницы', desc: 'Меняйте порядок страниц перетаскиванием или стрелками.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>` },
   { id: 'watermark-pdf', title: 'Водяной знак', desc: 'Добавьте на страницы надпись: «Копия», «Черновик» или свой текст.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>` },
+  { id: 'sign-pdf', title: 'Подпись и печать', desc: 'Поставьте на PDF картинку подписи или печати на нужную страницу.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>` },
 ];
 
 // --- 2. Компоненты страниц ---
@@ -197,6 +215,8 @@ const appContent = document.getElementById('app-content');
 let selectedPages = [];
 let pageTotal = 0;
 let pageOrder = [];
+let pendingFile = null; // файл, переданный из результата одного инструмента в другой
+const NEXT_TOOLS = ['number-pages', 'compress-pdf', 'watermark-pdf', 'sign-pdf', 'merge-pdf'];
 
 function navigate() {
   if (location.hash.startsWith('#/')) { // старые ссылки вида #/tools
@@ -263,6 +283,8 @@ function navigate() {
   }
   updateNavLinks(path);
   applySeo(path);
+  track(path);
+  pendingFile = null;
   window.scrollTo(0, 0);
 }
 
@@ -279,7 +301,7 @@ function onLinkClick(e) {
   const a = e.target.closest && e.target.closest('a[href]');
   if (!a || a.target || a.hasAttribute('download') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
+  if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || /\.[a-z0-9]+$/i.test(u.pathname)) return;
   e.preventDefault();
   if (u.pathname !== location.pathname) history.pushState(null, '', u.pathname);
   navigate();
@@ -323,6 +345,7 @@ const TOOL_RULES = {
   'delete-pages': { ...PDF_RULE, hint: 'Загрузите PDF, чтобы отметить страницы для удаления', action: 'Удалить отмеченные' },
   'reorder-pages': { ...PDF_RULE, hint: 'Загрузите PDF, чтобы поменять порядок страниц', action: 'Сохранить порядок' },
   'watermark-pdf': { ...PDF_RULE, action: 'Добавить водяной знак' },
+  'sign-pdf': { ...PDF_RULE, action: 'Поставить подпись' },
   'jpg-to-pdf': { multi: true, min: 1, check: isImg, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', hint: 'Перетащите JPG или PNG сюда или нажмите, чтобы выбрать', bad: 'Нужны изображения JPG или PNG.', action: 'Создать PDF' },
 };
 
@@ -330,6 +353,17 @@ const PAGE_MODES = { 'split-pdf': 'select', 'delete-pages': 'delete', 'reorder-p
 
 function toolOptionsHtml(id) {
   if (id === 'rotate-pdf') return `<div class="tool-options show"><h3>Угол поворота</h3><div class="option-group"><select id="opt-angle"><option value="90">90° по часовой стрелке</option><option value="180">180°</option><option value="270">90° против часовой стрелки</option></select></div></div>`;
+  if (id === 'sign-pdf') return `<div class="tool-options show"><h3>Подпись или печать</h3>
+    <div class="option-group"><label for="opt-sign-img">Картинка (PNG или JPG)</label><input type="file" id="opt-sign-img" accept="image/png,image/jpeg" /></div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-sign-page">На какой странице</label><select id="opt-sign-page"><option value="last">Последняя</option><option value="first">Первая</option><option value="all">Все страницы</option><option value="n">Страница по номеру</option></select></div>
+      <div class="option-group"><label for="opt-sign-n">Номер страницы</label><input type="number" id="opt-sign-n" value="1" min="1" /></div>
+    </div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-sign-pos">Место</label><select id="opt-sign-pos"><option value="br">Справа внизу</option><option value="bc">Внизу по центру</option><option value="bl">Слева внизу</option><option value="mc">По центру страницы</option></select></div>
+      <div class="option-group"><label for="opt-sign-size">Размер</label><select id="opt-sign-size"><option value="0.15">Маленький</option><option value="0.25" selected>Средний</option><option value="0.4">Большой</option></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="opt-sign-clear" checked /> Убрать белый фон (для фото подписи на листе)</label></div>`;
   if (id === 'watermark-pdf') return `<div class="tool-options show"><h3>Водяной знак</h3>
     <div class="option-group"><label for="opt-wm-text">Текст</label><input type="text" id="opt-wm-text" value="ЧЕРНОВИК" maxlength="40" list="wm-presets" /><datalist id="wm-presets"><option value="ЧЕРНОВИК"></option><option value="КОПИЯ"></option><option value="КОНФИДЕНЦИАЛЬНО"></option><option value="ОБРАЗЕЦ"></option></datalist></div>
     <div class="option-row">
@@ -429,6 +463,47 @@ async function runTool(toolId, files, setBusy) {
     const out = await PDFDocument.create();
     (await out.copyPages(src, pageOrder)).forEach((p) => out.addPage(p));
     return { title: 'Порядок изменён!', desc: `Страниц в документе: ${pageOrder.length}`, url: pdfUrl(await out.save()), name: `${baseName(f)}-reordered.pdf` };
+  }
+  if (toolId === 'sign-pdf') {
+    const imgFile = document.getElementById('opt-sign-img').files[0];
+    if (!imgFile) throw new Error('Выберите картинку с подписью или печатью.');
+    const bmp = await createImageBitmap(imgFile);
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(bmp, 0, 0);
+    if (document.getElementById('opt-sign-clear').checked) { // белый фон становится прозрачным
+      const data = ctx.getImageData(0, 0, cv.width, cv.height), px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        if (lum > 240) px[i + 3] = 0;
+        else if (lum > 200) px[i + 3] = Math.min(px[i + 3], ((240 - lum) / 40) * 255);
+      }
+      ctx.putImageData(data, 0, 0);
+    }
+    const png = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    const pdf = await PDFDocument.load(await f.arrayBuffer());
+    const img = await pdf.embedPng(await png.arrayBuffer());
+    const pages = pdf.getPages();
+    const which = document.getElementById('opt-sign-page').value;
+    const idxs = which === 'all' ? pages.map((_, i) => i) : which === 'first' ? [0] : which === 'last' ? [pages.length - 1] : [parseInt(document.getElementById('opt-sign-n').value, 10) - 1];
+    if (idxs.some((i) => !(i >= 0 && i < pages.length))) throw new Error(`В документе страниц: ${pages.length}. Укажите номер от 1 до ${pages.length}.`);
+    const pos = document.getElementById('opt-sign-pos').value, frac = Number(document.getElementById('opt-sign-size').value);
+    idxs.forEach((i) => {
+      const page = pages[i];
+      const r = ((page.getRotation().angle % 360) + 360) % 360;
+      const { width: w, height: h } = page.getSize();
+      const Wv = r % 180 ? h : w, Hv = r % 180 ? w : h;
+      const raw = (vx, vy) => r === 0 ? [vx, vy] : r === 90 ? [w - vy, vx] : r === 180 ? [w - vx, h - vy] : [vy, h - vx];
+      let width = Wv * frac, height = (width * img.height) / img.width;
+      if (height > Hv * 0.4) { const k = (Hv * 0.4) / height; width *= k; height *= k; }
+      const m = 36;
+      const vx = pos === 'br' ? Wv - m - width / 2 : pos === 'bl' ? m + width / 2 : Wv / 2;
+      const vy = pos === 'mc' ? Hv / 2 : m + height / 2;
+      const [cx, cy] = raw(vx, vy), a = (r * Math.PI) / 180;
+      page.drawImage(img, { x: cx - (width / 2) * Math.cos(a) + (height / 2) * Math.sin(a), y: cy - (width / 2) * Math.sin(a) - (height / 2) * Math.cos(a), width, height, rotate: degrees(r) });
+    });
+    return { title: 'Подпись поставлена!', desc: `Страниц с подписью: ${idxs.length}`, url: pdfUrl(await pdf.save()), name: `${baseName(f)}-signed.pdf` };
   }
   if (toolId === 'watermark-pdf') {
     const text = document.getElementById('opt-wm-text').value.trim();
@@ -577,6 +652,7 @@ function setupToolLogic(toolId) {
   }
 
   fileInput.addEventListener('change', (e) => { addFiles(e.target.files); fileInput.value = ''; });
+  if (pendingFile) { const pf = pendingFile; pendingFile = null; setTimeout(() => addFiles([pf]), 0); }
 
   uploadArea.tabIndex = 0;
   uploadArea.setAttribute('role', 'button');
@@ -693,7 +769,8 @@ function setupToolLogic(toolId) {
     setBusy('Обработка...');
     try {
       const r = await runTool(toolId, files, setBusy);
-      showToast('success', r.title, r.desc, r.url, r.name);
+      showToast('success', r.title, r.desc, r.url, r.name, /\.pdf$/i.test(r.name) ? NEXT_TOOLS.filter((id) => id !== toolId).slice(0, 3) : []);
+      track('tool-run/' + toolId, true);
     } catch (error) {
       console.error(error);
       const msg = /encrypt/i.test(error.message) ? 'Файл защищён паролем — сначала снимите защиту.' : (error.message || 'Не удалось обработать файл.');
@@ -715,7 +792,7 @@ function initMenu() {
 }
 
 // --- 5. Функция для показа Toast-уведомления ---
-function showToast(type, title, desc, downloadUrl = null, fileName = '') {
+function showToast(type, title, desc, downloadUrl = null, fileName = '', nextTools = []) {
   const existingToast = document.querySelector('.toast');
   if (existingToast) existingToast.remove();
 
@@ -731,9 +808,17 @@ function showToast(type, title, desc, downloadUrl = null, fileName = '') {
     <div class="toast__content"><div class="toast__title">${title}</div><div class="toast__desc">${desc}</div></div>
     ${downloadBtn}
     <button class="toast__close">&times;</button>
+    ${nextTools.length ? `<div class="toast__next"><span>Продолжить с этим файлом:</span>${nextTools.map((id) => `<button type="button" class="toast__next-btn" data-next="${id}">${toolsData.find((t) => t.id === id).title}</button>`).join('')}</div>` : ''}
   `;
   document.body.appendChild(toast);
   setTimeout(() => toast.classList.add('show'), 100);
+  toast.querySelectorAll('[data-next]').forEach((b) => b.addEventListener('click', async () => {
+    const blob = await (await fetch(downloadUrl)).blob();
+    pendingFile = new File([blob], fileName, { type: 'application/pdf' });
+    toast.remove();
+    history.pushState(null, '', L('tools/' + b.dataset.next));
+    navigate();
+  }));
   toast.querySelector('.toast__close').addEventListener('click', () => {
     toast.classList.remove('show');
     setTimeout(() => toast.remove(), 400);
@@ -809,4 +894,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initMouseFollower();
   initMenu();
+  initStats();
 });
