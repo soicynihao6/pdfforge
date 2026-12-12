@@ -679,3 +679,5 @@ body { user-select: auto; -webkit-user-select: auto; caret-color: auto; }
 .toast__next-btn { background: var(--bg); color: var(--text-main); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
 .toast__next-btn:hover { border-color: var(--brand); color: var(--brand); }
 .option-group input[type="file"] { width: 100%; padding: 10px; background: var(--bg); border: 1px dashed var(--border); border-radius: 8px; color: var(--text-main); font-family: inherit; }
+
+.option-hint { margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); text-align: left; }

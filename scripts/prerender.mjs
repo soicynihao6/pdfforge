@@ -43,6 +43,9 @@ write('404.html', build({
   body: `<div class="container section" style="text-align:center"><h1>404 — страница не найдена</h1><p><a href="${L()}">На главную</a></p></div>`,
 }, true));
 
+const swFile = path.join(dist, 'sw.js'); // у каждой сборки своя версия кэша
+if (fs.existsSync(swFile)) fs.writeFileSync(swFile, fs.readFileSync(swFile, 'utf8').replace('__BUILD__', String(Date.now())));
+
 const day = new Date().toISOString().slice(0, 10);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${ALL_ROUTES.map((r) => `  <url><loc>${canonical(r)}</loc><lastmod>${day}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);

@@ -47,6 +47,10 @@ const toolsData = [
   { id: 'reorder-pages', title: 'Переставить страницы', desc: 'Меняйте порядок страниц перетаскиванием или стрелками.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>` },
   { id: 'watermark-pdf', title: 'Водяной знак', desc: 'Добавьте на страницы надпись: «Копия», «Черновик» или свой текст.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>` },
   { id: 'sign-pdf', title: 'Подпись и печать', desc: 'Поставьте на PDF картинку подписи или печати на нужную страницу.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>` },
+  { id: 'extract-text', title: 'Извлечь текст', desc: 'Достаньте текст из PDF и скачайте его файлом .txt.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>` },
+  { id: 'split-parts', title: 'Разделить на части', desc: 'Разрежьте PDF по N страниц или по своим диапазонам, результат придёт ZIP-архивом.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>` },
+  { id: 'crop-pdf', title: 'Обрезать поля', desc: 'Уберите лишние поля у страниц, например у сканов.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>` },
+  { id: 'ocr-pdf', title: 'Распознать текст', desc: 'Превратите скан в PDF с текстом, по которому работает поиск (OCR).', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>` },
 ];
 
 // --- 2. Компоненты страниц ---
@@ -346,6 +350,10 @@ const TOOL_RULES = {
   'reorder-pages': { ...PDF_RULE, hint: 'Загрузите PDF, чтобы поменять порядок страниц', action: 'Сохранить порядок' },
   'watermark-pdf': { ...PDF_RULE, action: 'Добавить водяной знак' },
   'sign-pdf': { ...PDF_RULE, action: 'Поставить подпись' },
+  'extract-text': { ...PDF_RULE, action: 'Извлечь текст' },
+  'split-parts': { ...PDF_RULE, action: 'Разделить' },
+  'crop-pdf': { ...PDF_RULE, action: 'Обрезать' },
+  'ocr-pdf': { ...PDF_RULE, hint: 'Загрузите PDF со сканом, чтобы распознать текст', action: 'Распознать' },
   'jpg-to-pdf': { multi: true, min: 1, check: isImg, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', hint: 'Перетащите JPG или PNG сюда или нажмите, чтобы выбрать', bad: 'Нужны изображения JPG или PNG.', action: 'Создать PDF' },
 };
 
@@ -353,6 +361,26 @@ const PAGE_MODES = { 'split-pdf': 'select', 'delete-pages': 'delete', 'reorder-p
 
 function toolOptionsHtml(id) {
   if (id === 'rotate-pdf') return `<div class="tool-options show"><h3>Угол поворота</h3><div class="option-group"><select id="opt-angle"><option value="90">90° по часовой стрелке</option><option value="180">180°</option><option value="270">90° против часовой стрелки</option></select></div></div>`;
+  if (id === 'split-parts') return `<div class="tool-options show"><h3>Как разделить</h3>
+    <div class="option-group"><label for="opt-split-mode">Способ</label><select id="opt-split-mode"><option value="every">По N страниц в каждой части</option><option value="ranges">По своим диапазонам</option></select></div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-split-n">Если «по N»: сколько страниц</label><input type="number" id="opt-split-n" value="10" min="1" /></div>
+      <div class="option-group"><label for="opt-split-ranges">Если «по диапазонам»</label><input type="text" id="opt-split-ranges" placeholder="1-3, 5, 8-10" /></div>
+    </div><p class="option-hint">Каждый диапазон станет отдельным PDF. Все части придут одним ZIP-архивом.</p></div>`;
+  if (id === 'crop-pdf') return `<div class="tool-options show"><h3>Сколько убрать, мм</h3>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-crop-t">Сверху</label><input type="number" id="opt-crop-t" value="10" min="0" /></div>
+      <div class="option-group"><label for="opt-crop-b">Снизу</label><input type="number" id="opt-crop-b" value="10" min="0" /></div>
+    </div>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-crop-l">Слева</label><input type="number" id="opt-crop-l" value="10" min="0" /></div>
+      <div class="option-group"><label for="opt-crop-r">Справа</label><input type="number" id="opt-crop-r" value="10" min="0" /></div>
+    </div><p class="option-hint">Поля обрезаются на всех страницах одинаково.</p></div>`;
+  if (id === 'ocr-pdf') return `<div class="tool-options show"><h3>Распознавание</h3>
+    <div class="option-row">
+      <div class="option-group"><label for="opt-ocr-lang">Язык документа</label><select id="opt-ocr-lang"><option value="rus+eng">Русский и английский</option><option value="rus">Только русский</option><option value="eng">Только английский</option></select></div>
+      <div class="option-group"><label for="opt-ocr-fmt">Результат</label><select id="opt-ocr-fmt"><option value="pdf">PDF с поиском по тексту</option><option value="txt">Только текст (.txt)</option></select></div>
+    </div><p class="option-hint">Файл остаётся на вашем устройстве. При первом запуске скачиваются данные языка (десятки мегабайт), нужен интернет. Распознавание идёт медленно: несколько секунд на страницу.</p></div>`;
   if (id === 'sign-pdf') return `<div class="tool-options show"><h3>Подпись или печать</h3>
     <div class="option-group"><label for="opt-sign-img">Картинка (PNG или JPG)</label><input type="file" id="opt-sign-img" accept="image/png,image/jpeg" /></div>
     <div class="option-row">
@@ -393,6 +421,21 @@ async function renderToCanvas(page, scale) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   return c;
+}
+
+let tessPromise = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (!tessPromise) {
+    tessPromise = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.onload = () => res(window.Tesseract);
+      s.onerror = () => { tessPromise = null; rej(new Error('Не удалось загрузить модуль распознавания. Проверьте интернет.')); };
+      document.head.appendChild(s);
+    });
+  }
+  return tessPromise;
 }
 
 async function runTool(toolId, files, setBusy) {
@@ -463,6 +506,101 @@ async function runTool(toolId, files, setBusy) {
     const out = await PDFDocument.create();
     (await out.copyPages(src, pageOrder)).forEach((p) => out.addPage(p));
     return { title: 'Порядок изменён!', desc: `Страниц в документе: ${pageOrder.length}`, url: pdfUrl(await out.save()), name: `${baseName(f)}-reordered.pdf` };
+  }
+  if (toolId === 'extract-text') {
+    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    const parts = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      setBusy(`Страница ${i} из ${doc.numPages}...`);
+      const tc = await (await doc.getPage(i)).getTextContent();
+      parts.push(tc.items.map((it) => it.str + (it.hasEOL ? '\n' : '')).join(''));
+    }
+    const text = parts.join('\n\n').trim();
+    if (!text) throw new Error('В этом PDF нет текста, похоже, это скан. Попробуйте инструмент «Распознать текст».');
+    return { title: 'Текст извлечён!', desc: `Страниц: ${doc.numPages}, символов: ${text.length}`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${baseName(f)}.txt` };
+  }
+  if (toolId === 'split-parts') {
+    const src = await PDFDocument.load(await f.arrayBuffer());
+    const n = src.getPageCount();
+    const ranges = [];
+    if (document.getElementById('opt-split-mode').value === 'every') {
+      const k = Math.max(1, parseInt(document.getElementById('opt-split-n').value, 10) || 1);
+      for (let s = 1; s <= n; s += k) ranges.push([s, Math.min(n, s + k - 1)]);
+    } else {
+      for (const token of document.getElementById('opt-split-ranges').value.split(/[;,]/).map((t) => t.trim()).filter(Boolean)) {
+        const m = token.match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+        if (!m) throw new Error(`Не понял диапазон «${token}». Пример: 1-3, 5, 8-10`);
+        const a = Number(m[1]), b = Number(m[2] || m[1]);
+        if (a < 1 || b > n || a > b) throw new Error(`Диапазон «${token}» не подходит: в документе страниц ${n}.`);
+        ranges.push([a, b]);
+      }
+      if (!ranges.length) throw new Error('Впишите диапазоны, например: 1-3, 5, 8-10');
+    }
+    const zip = new JSZip();
+    for (let i = 0; i < ranges.length; i++) {
+      setBusy(`Часть ${i + 1} из ${ranges.length}...`);
+      const [a, b] = ranges[i];
+      const out = await PDFDocument.create();
+      (await out.copyPages(src, Array.from({ length: b - a + 1 }, (_, j) => a - 1 + j))).forEach((pg) => out.addPage(pg));
+      zip.file(`${baseName(f)}_${a === b ? a : a + '-' + b}.pdf`, await out.save());
+    }
+    const blob = await zip.generateAsync({ type: 'blob' });
+    return { title: 'Готово!', desc: `Частей: ${ranges.length}, архив ${fmtSize(blob.size)}`, url: URL.createObjectURL(blob), name: `${baseName(f)}-parts.zip` };
+  }
+  if (toolId === 'crop-pdf') {
+    const mm = (id) => Math.max(0, Number(document.getElementById(id).value) || 0) * 2.8346;
+    const [t, b, l, r] = ['t', 'b', 'l', 'r'].map((k) => mm('opt-crop-' + k));
+    const pdf = await PDFDocument.load(await f.arrayBuffer());
+    pdf.getPages().forEach((page) => {
+      const rot = ((page.getRotation().angle % 360) + 360) % 360;
+      // поля заданы так, как страницу видит человек, поэтому для повёрнутых страниц стороны меняются местами
+      const [L, R, T, B] = rot === 0 ? [l, r, t, b] : rot === 90 ? [t, b, r, l] : rot === 180 ? [r, l, b, t] : [b, t, l, r];
+      const m = page.getMediaBox();
+      const box = [m.x + L, m.y + B, m.width - L - R, m.height - T - B];
+      if (box[2] < 10 || box[3] < 10) throw new Error('Поля слишком большие: от страницы ничего не останется.');
+      page.setMediaBox(...box);
+      page.setCropBox(...box);
+    });
+    return { title: 'Поля обрезаны!', desc: 'Готово, обрезаны все страницы.', url: pdfUrl(await pdf.save()), name: `${baseName(f)}-cropped.pdf` };
+  }
+  if (toolId === 'ocr-pdf') {
+    const lang = document.getElementById('opt-ocr-lang').value, fmt = document.getElementById('opt-ocr-fmt').value;
+    setBusy('Загружаю модуль распознавания...');
+    const Tesseract = await loadTesseract();
+    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    let current = 1;
+    const worker = await Tesseract.createWorker(lang, 1, {
+      logger: (m) => {
+        if (m.status === 'recognizing text') setBusy(`Страница ${current} из ${doc.numPages}: ${Math.round(m.progress * 100)}%`);
+        else if (/load|initiali/i.test(m.status)) setBusy('Загружаю язык (в первый раз дольше)...');
+      },
+    });
+    try {
+      const outPdf = fmt === 'pdf' ? await PDFDocument.create() : null;
+      const texts = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        current = i;
+        setBusy(`Страница ${i} из ${doc.numPages}...`);
+        const page = await doc.getPage(i);
+        const baseSize = page.getViewport({ scale: 1 });
+        const c = await renderToCanvas(page, 2.5);
+        const { data } = await worker.recognize(c, {}, fmt === 'pdf' ? { pdf: true } : {});
+        c.width = c.height = 0;
+        if (outPdf) {
+          const src = await PDFDocument.load(new Uint8Array(data.pdf));
+          const [pg] = await outPdf.copyPages(src, [0]);
+          const added = outPdf.addPage(pg);
+          const k = baseSize.width / added.getWidth(); // возвращаем исходный размер страницы
+          added.scale(k, k);
+        } else texts.push(data.text);
+      }
+      if (outPdf) return { title: 'Текст распознан!', desc: `Страниц: ${doc.numPages}. Текст в PDF можно искать и копировать.`, url: pdfUrl(await outPdf.save()), name: `${baseName(f)}-ocr.pdf` };
+      const text = texts.join('\n\n').trim();
+      if (!text) throw new Error('Текст не найден. Проверьте язык и качество скана.');
+      return { title: 'Текст распознан!', desc: `Символов: ${text.length}`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${baseName(f)}-ocr.txt` };
+    } finally {
+      await worker.terminate();
+    }
   }
   if (toolId === 'sign-pdf') {
     const imgFile = document.getElementById('opt-sign-img').files[0];
@@ -895,4 +1033,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initMouseFollower();
   initMenu();
   initStats();
+  if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register(L('sw.js')).catch(() => {}));
 });
