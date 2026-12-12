@@ -50,7 +50,7 @@ const toolsData = [
   { id: 'extract-text', title: 'Извлечь текст', desc: 'Достаньте текст из PDF и скачайте его файлом .txt.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>` },
   { id: 'split-parts', title: 'Разделить на части', desc: 'Разрежьте PDF по N страниц или по своим диапазонам, результат придёт ZIP-архивом.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>` },
   { id: 'crop-pdf', title: 'Обрезать поля', desc: 'Уберите лишние поля у страниц, например у сканов.', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>` },
-  { id: 'ocr-pdf', title: 'Распознать текст', desc: 'Превратите скан в PDF с текстом, по которому работает поиск (OCR).', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>` },
+  { id: 'ocr-pdf', title: 'Распознать текст', desc: 'Достаньте текст со скана или фото: скопируйте его или скачайте. Можно получить и PDF с поиском (OCR).', icon: `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>` },
 ];
 
 // --- 2. Компоненты страниц ---
@@ -353,7 +353,7 @@ const TOOL_RULES = {
   'extract-text': { ...PDF_RULE, action: 'Извлечь текст' },
   'split-parts': { ...PDF_RULE, action: 'Разделить' },
   'crop-pdf': { ...PDF_RULE, action: 'Обрезать' },
-  'ocr-pdf': { ...PDF_RULE, hint: 'Загрузите PDF со сканом, чтобы распознать текст', action: 'Распознать' },
+  'ocr-pdf': { multi: true, min: 1, check: (f) => isPdf(f) || isImg(f), accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png', hint: 'Загрузите фото или скан (JPG, PNG, PDF) с текстом', bad: 'Нужны фото JPG, PNG или файл PDF.', action: 'Распознать' },
   'jpg-to-pdf': { multi: true, min: 1, check: isImg, accept: '.jpg,.jpeg,.png,image/jpeg,image/png', hint: 'Перетащите JPG или PNG сюда или нажмите, чтобы выбрать', bad: 'Нужны изображения JPG или PNG.', action: 'Создать PDF' },
 };
 
@@ -378,9 +378,9 @@ function toolOptionsHtml(id) {
     </div><p class="option-hint">Поля обрезаются на всех страницах одинаково.</p></div>`;
   if (id === 'ocr-pdf') return `<div class="tool-options show"><h3>Распознавание</h3>
     <div class="option-row">
-      <div class="option-group"><label for="opt-ocr-lang">Язык документа</label><select id="opt-ocr-lang"><option value="rus+eng">Русский и английский</option><option value="rus">Только русский</option><option value="eng">Только английский</option></select></div>
-      <div class="option-group"><label for="opt-ocr-fmt">Результат</label><select id="opt-ocr-fmt"><option value="pdf">PDF с поиском по тексту</option><option value="txt">Только текст (.txt)</option></select></div>
-    </div><p class="option-hint">Файл остаётся на вашем устройстве. При первом запуске скачиваются данные языка (десятки мегабайт), нужен интернет. Распознавание идёт медленно: несколько секунд на страницу.</p></div>`;
+      <div class="option-group"><label for="opt-ocr-lang">Язык текста</label><select id="opt-ocr-lang"><option value="rus+eng">Русский и английский</option><option value="rus">Только русский</option><option value="eng">Только английский</option></select></div>
+      <div class="option-group"><label for="opt-ocr-fmt">Что скачать</label><select id="opt-ocr-fmt"><option value="txt">Только текст (.txt)</option><option value="pdf">PDF с поиском по тексту</option></select></div>
+    </div><p class="option-hint">Текст всегда появится на странице: его можно поправить, скопировать или скачать. Файлы остаются на вашем устройстве. При первом запуске скачиваются данные языка (десятки мегабайт), нужен интернет. Лучше всего распознаются ровные, чёткие фото без бликов.</p></div>`;
   if (id === 'sign-pdf') return `<div class="tool-options show"><h3>Подпись или печать</h3>
     <div class="option-group"><label for="opt-sign-img">Картинка (PNG или JPG)</label><input type="file" id="opt-sign-img" accept="image/png,image/jpeg" /></div>
     <div class="option-row">
@@ -420,6 +420,20 @@ async function renderToCanvas(page, scale) {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c;
+}
+
+// Фото с телефона: учитываем поворот, ограничиваем размер, усиливаем контраст
+async function imageToCanvas(file) {
+  const bmp = await createImageBitmap(file);
+  const side = Math.max(bmp.width, bmp.height);
+  const k = side > 3000 ? 3000 / side : side < 1500 ? Math.min(3, 1500 / side) : 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.filter = 'grayscale(1) contrast(1.25)';
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -517,7 +531,7 @@ async function runTool(toolId, files, setBusy) {
     }
     const text = parts.join('\n\n').trim();
     if (!text) throw new Error('В этом PDF нет текста, похоже, это скан. Попробуйте инструмент «Распознать текст».');
-    return { title: 'Текст извлечён!', desc: `Страниц: ${doc.numPages}, символов: ${text.length}`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${baseName(f)}.txt` };
+    return { title: 'Текст извлечён!', desc: `Страниц: ${doc.numPages}, символов: ${text.length}`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${baseName(f)}.txt`, text };
   }
   if (toolId === 'split-parts') {
     const src = await PDFDocument.load(await f.arrayBuffer());
@@ -567,37 +581,50 @@ async function runTool(toolId, files, setBusy) {
     const lang = document.getElementById('opt-ocr-lang').value, fmt = document.getElementById('opt-ocr-fmt').value;
     setBusy('Загружаю модуль распознавания...');
     const Tesseract = await loadTesseract();
-    const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    const sources = []; // каждая страница PDF и каждое фото
+    for (const file of files) {
+      if (isPdf(file)) {
+        const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        for (let i = 1; i <= doc.numPages; i++) sources.push({ doc, i });
+      } else sources.push({ file });
+    }
+    const total = sources.length;
     let current = 1;
     const worker = await Tesseract.createWorker(lang, 1, {
       logger: (m) => {
-        if (m.status === 'recognizing text') setBusy(`Страница ${current} из ${doc.numPages}: ${Math.round(m.progress * 100)}%`);
+        if (m.status === 'recognizing text') setBusy(`Страница ${current} из ${total}: ${Math.round(m.progress * 100)}%`);
         else if (/load|initiali/i.test(m.status)) setBusy('Загружаю язык (в первый раз дольше)...');
       },
     });
     try {
       const outPdf = fmt === 'pdf' ? await PDFDocument.create() : null;
       const texts = [];
-      for (let i = 1; i <= doc.numPages; i++) {
-        current = i;
-        setBusy(`Страница ${i} из ${doc.numPages}...`);
-        const page = await doc.getPage(i);
-        const baseSize = page.getViewport({ scale: 1 });
-        const c = await renderToCanvas(page, 2.5);
-        const { data } = await worker.recognize(c, {}, fmt === 'pdf' ? { pdf: true } : {});
+      for (let n = 0; n < total; n++) {
+        current = n + 1;
+        setBusy(`Страница ${current} из ${total}...`);
+        const s = sources[n];
+        let c, widthPt = 595;
+        if (s.doc) {
+          const page = await s.doc.getPage(s.i);
+          widthPt = page.getViewport({ scale: 1 }).width;
+          c = await renderToCanvas(page, 2.5);
+        } else c = await imageToCanvas(s.file);
+        const { data } = await worker.recognize(c, {}, { text: true, pdf: fmt === 'pdf' });
         c.width = c.height = 0;
+        texts.push((data.text || '').trim());
         if (outPdf) {
           const src = await PDFDocument.load(new Uint8Array(data.pdf));
           const [pg] = await outPdf.copyPages(src, [0]);
           const added = outPdf.addPage(pg);
-          const k = baseSize.width / added.getWidth(); // возвращаем исходный размер страницы
+          const k = widthPt / added.getWidth(); // приводим страницу к обычному размеру
           added.scale(k, k);
-        } else texts.push(data.text);
+        }
       }
-      if (outPdf) return { title: 'Текст распознан!', desc: `Страниц: ${doc.numPages}. Текст в PDF можно искать и копировать.`, url: pdfUrl(await outPdf.save()), name: `${baseName(f)}-ocr.pdf` };
-      const text = texts.join('\n\n').trim();
-      if (!text) throw new Error('Текст не найден. Проверьте язык и качество скана.');
-      return { title: 'Текст распознан!', desc: `Символов: ${text.length}`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${baseName(f)}-ocr.txt` };
+      const text = texts.filter(Boolean).join('\n\n').trim();
+      if (!text) throw new Error('Текст не найден. Проверьте язык и качество снимка: он должен быть чётким и ровным.');
+      const base = baseName(files[0]);
+      if (outPdf) return { title: 'Текст распознан!', desc: `Страниц: ${total}. Текст ниже, а PDF можно скачать с поиском.`, url: pdfUrl(await outPdf.save()), name: `${base}-ocr.pdf`, text };
+      return { title: 'Текст распознан!', desc: `Символов: ${text.length}. Его можно скопировать или скачать.`, url: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' })), name: `${base}-ocr.txt`, text };
     } finally {
       await worker.terminate();
     }
@@ -901,14 +928,43 @@ function setupToolLogic(toolId) {
     }
   }
 
+  function showTextResult(text, fileName) {
+    document.getElementById('text-result')?.remove();
+    const box = document.createElement('div');
+    box.id = 'text-result';
+    box.className = 'text-result';
+    box.innerHTML = `<div class="text-result__head"><strong>Текст</strong><span>${text.length} символов</span></div>
+      <textarea class="text-result__area" spellcheck="false"></textarea>
+      <div class="text-result__actions"><button type="button" class="text-result__btn" id="copy-text">Скопировать</button><button type="button" class="text-result__btn" id="save-text">Скачать .txt</button></div>`;
+    const area = box.querySelector('textarea');
+    area.value = text;
+    box.querySelector('#copy-text').addEventListener('click', async (e) => {
+      try { await navigator.clipboard.writeText(area.value); }
+      catch { area.select(); document.execCommand('copy'); }
+      const b = e.currentTarget;
+      b.textContent = 'Скопировано ✓';
+      setTimeout(() => { b.textContent = 'Скопировать'; }, 2000);
+    });
+    box.querySelector('#save-text').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + area.value], { type: 'text/plain;charset=utf-8' }));
+      a.download = fileName.replace(/\.[^.]+$/, '') + '.txt';
+      a.click();
+    });
+    actionBtn.after(box);
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
   actionBtn.addEventListener('click', async () => {
     if (!canRun()) return;
     const setBusy = (t) => { actionBtn.textContent = t; actionBtn.disabled = true; };
+    document.getElementById('text-result')?.remove();
     setBusy('Обработка...');
     try {
       const r = await runTool(toolId, files, setBusy);
       showToast('success', r.title, r.desc, r.url, r.name, /\.pdf$/i.test(r.name) ? NEXT_TOOLS.filter((id) => id !== toolId).slice(0, 3) : []);
       track('tool-run/' + toolId, true);
+      if (r.text) showTextResult(r.text, r.name);
     } catch (error) {
       console.error(error);
       const msg = /encrypt/i.test(error.message) ? 'Файл защищён паролем — сначала снимите защиту.' : (error.message || 'Не удалось обработать файл.');
