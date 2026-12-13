@@ -3,6 +3,7 @@
   --bg: #ffffff;
   --surface: #f8f8f8;
   --border: #e5e5e5;
+  --bg-line: #8a8a8a; /* линии фоновых анимаций (светлая тема — темнее) */
   --text-main: #000000;
   --text-muted: #666666;
   --accent: #000000; 
@@ -15,6 +16,7 @@
   --bg: #000000;
   --surface: #111111;
   --border: #333333;
+  --bg-line: #878787; /* линии фоновых анимаций (тёмная тема — светлее) */
   --text-main: #ffffff;
   --text-muted: #999999;
   --accent: #ffffff; 
@@ -53,8 +55,8 @@ body {
 }
 .bg-animation::before {
   content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 60px 60px; opacity: 0.3;
+  background-image: linear-gradient(var(--bg-line) 1px, transparent 1px), linear-gradient(90deg, var(--bg-line) 1px, transparent 1px);
+  background-size: 60px 60px; opacity: 0.35;
   mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
   -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
 }
@@ -187,25 +189,25 @@ main { padding-top: 80px; min-height: 100vh; }
 
 .hero-bg svg { animation: spin 30s linear infinite; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
-.hero-bg svg circle { stroke: var(--border); stroke-width: 2; opacity: 0.5; }
+.hero-bg svg circle { stroke: var(--bg-line); stroke-width: 2; opacity: 0.85; }
 
 .tools-bg svg { animation: pulse-grid 8s ease-in-out infinite alternate; }
 @keyframes pulse-grid {
-  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.15; }
-  100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.3; }
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.35; }
+  100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.6; }
 }
-.tools-bg svg path { stroke: var(--border); stroke-width: 1; }
+.tools-bg svg path { stroke: var(--bg-line); stroke-width: 1; }
 
 .about-bg svg { animation: float-wave 15s ease-in-out infinite; }
 @keyframes float-wave {
   0%, 100% { transform: translate(-50%, -50%) translateY(0); }
   50% { transform: translate(-50%, -50%) translateY(-20px); }
 }
-.about-bg svg path { stroke: var(--border); stroke-width: 2; opacity: 0.5; }
+.about-bg svg path { stroke: var(--bg-line); stroke-width: 2; opacity: 0.85; }
 
 .faq-bg svg { animation: spin-slow 40s linear infinite reverse; }
 @keyframes spin-slow { 100% { transform: rotate(-360deg); } }
-.faq-bg svg line { stroke: var(--border); stroke-width: 40; opacity: 0.2; }
+.faq-bg svg line { stroke: var(--bg-line); stroke-width: 40; opacity: 0.35; }
 
 /* --- Стили для Drag-and-Drop --- */
 .upload-area.dragover {
