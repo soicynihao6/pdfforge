@@ -3,6 +3,7 @@
   --bg: #ffffff;
   --surface: #f8f8f8;
   --border: #e5e5e5;
+  --bg-line: #b4b4b4; /* линии фоновых анимаций (светлая тема — темнее) */
   --text-main: #000000;
   --text-muted: #666666;
   --accent: #000000; 
@@ -15,6 +16,7 @@
   --bg: #000000;
   --surface: #111111;
   --border: #333333;
+  --bg-line: #6e6e6e; /* линии фоновых анимаций (тёмная тема — светлее) */
   --text-main: #ffffff;
   --text-muted: #999999;
   --accent: #ffffff; 
@@ -53,7 +55,7 @@ body {
 }
 .bg-animation::before {
   content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-image: linear-gradient(var(--bg-line) 1px, transparent 1px), linear-gradient(90deg, var(--bg-line) 1px, transparent 1px);
   background-size: 60px 60px; opacity: 0.3;
   mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
   -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
@@ -177,35 +179,91 @@ main { padding-top: 80px; min-height: 100vh; }
 .footer { padding: 60px 0; text-align: center; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.9rem; }
 
 /* --- Фоновые анимации --- */
+/* Все движения — только transform/opacity (плавно, без перерисовки). Цвет линий — --bg-line. */
 .section-with-bg { position: relative; overflow: visible; }
 .bg-graphic {
-  position: absolute; top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  position: absolute; inset: 0; overflow: hidden;
+  z-index: 0; pointer-events: none;
 }
+.bg-graphic svg { display: block; overflow: hidden; }
+.bg-graphic svg circle, .bg-graphic svg path, .bg-graphic svg rect { vector-effect: non-scaling-stroke; }
 .section-with-bg > .container { position: relative; z-index: 1; }
 
-.hero-bg svg { animation: spin 30s linear infinite; }
-@keyframes spin { 100% { transform: rotate(360deg); } }
-.hero-bg svg circle { stroke: var(--border); stroke-width: 2; opacity: 0.5; }
+/* 1. Главная: вращающиеся кольца, спутники и расходящаяся волна */
+.hero-bg svg { width: 100%; height: 100%; }
+.hero-ring, .hero-core, .hero-ripple { fill: none; stroke: var(--bg-line); }
+.hero-ring { stroke-width: 1.5; }
+.hero-ring--outer { stroke-dasharray: 2 14; stroke-linecap: round; stroke-width: 2.5; opacity: 0.75; }
+.hero-ring--inner { stroke-dasharray: 1 10; stroke-linecap: round; stroke-width: 2.5; opacity: 0.7; }
+.hero-dot { fill: var(--bg-line); opacity: 0.8; }
+.hero-orbit { transform-origin: 400px 400px; }
+.hero-orbit--outer { animation: orbit-cw 90s linear infinite; }
+.hero-orbit--inner { animation: orbit-ccw 65s linear infinite; }
+.hero-core { stroke-width: 1.5; opacity: 0.6; transform-origin: 400px 400px; animation: core-breathe 8s ease-in-out infinite; }
+.hero-ripple { stroke-width: 1.5; opacity: 0; transform-origin: 400px 400px; animation: ripple-out 9s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.hero-ripple--2 { animation-delay: 4.5s; }
+@keyframes orbit-cw { to { transform: rotate(360deg); } }
+@keyframes orbit-ccw { to { transform: rotate(-360deg); } }
+@keyframes core-breathe { 0%, 100% { transform: scale(1); opacity: 0.45; } 50% { transform: scale(1.06); opacity: 0.75; } }
+@keyframes ripple-out { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.1); opacity: 0; } }
 
-.tools-bg svg { animation: pulse-grid 8s ease-in-out infinite alternate; }
-@keyframes pulse-grid {
-  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.15; }
-  100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.3; }
+/* 2. Инструменты: плавно плывущая сетка и световой «скан» документа */
+.tools-bg {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 50%, transparent 100%);
 }
-.tools-bg svg path { stroke: var(--border); stroke-width: 1; }
-
-.about-bg svg { animation: float-wave 15s ease-in-out infinite; }
-@keyframes float-wave {
-  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
-  50% { transform: translate(-50%, -50%) translateY(-20px); }
+.tools-bg__grid {
+  position: absolute; top: -60px; left: -60px; right: 0; bottom: 0;
+  background-image: linear-gradient(var(--bg-line) 1px, transparent 1px), linear-gradient(90deg, var(--bg-line) 1px, transparent 1px);
+  background-size: 60px 60px; opacity: 0.22;
+  animation: grid-drift 24s linear infinite; will-change: transform;
 }
-.about-bg svg path { stroke: var(--border); stroke-width: 2; opacity: 0.5; }
+.tools-bg__scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 220px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg-line) 12%, transparent) 85%, color-mix(in srgb, var(--bg-line) 30%, transparent) 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--bg-line) 55%, transparent);
+  opacity: 0; animation: scan-down 11s ease-in-out infinite; will-change: transform, opacity;
+}
+@keyframes grid-drift { to { transform: translate3d(60px, 60px, 0); } }
+@keyframes scan-down {
+  0% { transform: translate3d(0, -220px, 0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(0, 85vh, 0); opacity: 0; }
+}
 
-.faq-bg svg { animation: spin-slow 40s linear infinite reverse; }
-@keyframes spin-slow { 100% { transform: rotate(-360deg); } }
-.faq-bg svg line { stroke: var(--border); stroke-width: 40; opacity: 0.2; }
+/* 3. О проекте: три слоя мягких волн, бесшовно плывут в разные стороны */
+.about-bg svg { position: absolute; left: 0; bottom: 0; width: 100%; height: min(58%, 440px); }
+.wave-line { fill: none; stroke: var(--bg-line); stroke-width: 2; }
+.wave-fill { fill: var(--bg-line); stroke: none; }
+.wave-slide { animation: wave-slide 44s linear infinite; }
+.wave-slide--2 { animation-duration: 62s; animation-direction: reverse; }
+.wave-slide--3 { animation-duration: 84s; }
+.wave-bob { animation: wave-bob 11s ease-in-out infinite alternate; }
+.wave-bob--2 { animation-duration: 14s; animation-delay: -4s; }
+.wave-bob--3 { animation-duration: 17s; animation-delay: -8s; }
+@keyframes wave-slide { to { transform: translateX(-1440px); } }
+@keyframes wave-bob { from { transform: translateY(-9px); } to { transform: translateY(9px); } }
+
+/* 4. FAQ: поворачивающийся «+», парящие плюсики и круги-«вопросы» */
+.faq-bg svg { width: 100%; height: 100%; }
+.faq-plus rect, .faq-ripple { fill: none; stroke: var(--bg-line); stroke-width: 2; }
+.faq-plus { opacity: 0.55; }
+.faq-turn { animation: faq-turn 16s ease-in-out infinite; }
+.faq-spin { animation: orbit-cw 70s linear infinite; }
+.faq-spin--rev { animation-name: orbit-ccw; animation-duration: 90s; }
+.faq-float--1 { animation: faq-float 10s ease-in-out infinite alternate; }
+.faq-float--2 { animation: faq-float 13s ease-in-out -5s infinite alternate; }
+.faq-ripple { opacity: 0; animation: faq-pulse 10s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.faq-ripple--2 { animation-delay: 5s; }
+@keyframes faq-turn { 0%, 15% { transform: rotate(0deg); } 45%, 65% { transform: rotate(90deg); } 95%, 100% { transform: rotate(180deg); } }
+@keyframes faq-float { from { transform: translateY(-40px); } to { transform: translateY(40px); } }
+@keyframes faq-pulse { 0% { transform: scale(0.55); opacity: 0.5; } 100% { transform: scale(1.5); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-graphic *, .bg-graphic *::before { animation: none !important; }
+  .tools-bg__scan { display: none; }
+}
 
 /* --- Стили для Drag-and-Drop --- */
 .upload-area.dragover {

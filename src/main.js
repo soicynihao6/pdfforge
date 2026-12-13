@@ -59,10 +59,20 @@ const pages = {
     <div class="page-enter">
       <section class="hero section-with-bg">
         <div class="bg-graphic hero-bg">
-          <svg viewBox="0 0 800 800" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
-            <circle cx="400" cy="400" r="380" stroke="var(--border)" stroke-width="2" fill="none" stroke-dasharray="10 20"/>
-            <circle cx="400" cy="400" r="280" stroke="var(--border)" stroke-width="2" fill="none" stroke-dasharray="5 15"/>
-            <circle cx="400" cy="400" r="180" stroke="var(--border)" stroke-width="1" fill="none"/>
+          <svg viewBox="0 0 800 800" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <circle class="hero-ripple" cx="400" cy="400" r="180"/>
+            <circle class="hero-ripple hero-ripple--2" cx="400" cy="400" r="180"/>
+            <circle class="hero-core" cx="400" cy="400" r="180"/>
+            <g class="hero-orbit hero-orbit--outer">
+              <circle class="hero-ring hero-ring--outer" cx="400" cy="400" r="380"/>
+              <circle class="hero-dot" cx="400" cy="20" r="6"/>
+              <circle class="hero-dot" cx="400" cy="780" r="4"/>
+            </g>
+            <g class="hero-orbit hero-orbit--inner">
+              <circle class="hero-ring hero-ring--inner" cx="400" cy="400" r="280"/>
+              <circle class="hero-dot" cx="120" cy="400" r="5"/>
+              <circle class="hero-dot" cx="680" cy="400" r="3"/>
+            </g>
           </svg>
         </div>
         <div class="container">
@@ -137,11 +147,9 @@ const pages = {
   `,
   tools: () => `
     <div class="page-enter section-with-bg">
-      <div class="bg-graphic tools-bg">
-        <svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none">
-          <defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="var(--border)" stroke-width="0.5"/></pattern></defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
+      <div class="bg-graphic tools-bg" aria-hidden="true">
+        <span class="tools-bg__grid"></span>
+        <span class="tools-bg__scan"></span>
       </div>
       <div class="container section">
         <h1 class="section-title">Все инструменты</h1>
@@ -161,10 +169,19 @@ const pages = {
   about: () => `
     <div class="page-enter section-with-bg">
       <div class="bg-graphic about-bg">
-        <svg viewBox="0 0 1000 1000" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
-          <path d="M0,500 Q250,300 500,500 T1000,500" fill="none" stroke="var(--border)" stroke-width="2"/>
-          <path d="M0,600 Q250,400 500,600 T1000,600" fill="none" stroke="var(--border)" stroke-width="2" opacity="0.5"/>
-          <path d="M0,700 Q250,500 500,700 T1000,700" fill="none" stroke="var(--border)" stroke-width="2" opacity="0.2"/>
+        <svg viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
+          <g class="wave-bob wave-bob--1"><g class="wave-slide wave-slide--1">
+            <path class="wave-fill" d="M0,150 Q180,80 360,150 T720,150 T1080,150 T1440,150 T1800,150 T2160,150 T2520,150 T2880,150 L2880,360 L0,360 Z" fill-opacity="0.07"/>
+            <path class="wave-line" d="M0,150 Q180,80 360,150 T720,150 T1080,150 T1440,150 T1800,150 T2160,150 T2520,150 T2880,150" stroke-opacity="0.75"/>
+          </g></g>
+          <g class="wave-bob wave-bob--2"><g class="wave-slide wave-slide--2">
+            <path class="wave-fill" d="M0,200 Q120,150 240,200 T480,200 T720,200 T960,200 T1200,200 T1440,200 T1680,200 T1920,200 T2160,200 T2400,200 T2640,200 T2880,200 L2880,360 L0,360 Z" fill-opacity="0.06"/>
+            <path class="wave-line" d="M0,200 Q120,150 240,200 T480,200 T720,200 T960,200 T1200,200 T1440,200 T1680,200 T1920,200 T2160,200 T2400,200 T2640,200 T2880,200" stroke-opacity="0.55"/>
+          </g></g>
+          <g class="wave-bob wave-bob--3"><g class="wave-slide wave-slide--3">
+            <path class="wave-fill" d="M0,250 Q90,216 180,250 T360,250 T540,250 T720,250 T900,250 T1080,250 T1260,250 T1440,250 T1620,250 T1800,250 T1980,250 T2160,250 T2340,250 T2520,250 T2700,250 T2880,250 L2880,360 L0,360 Z" fill-opacity="0.05"/>
+            <path class="wave-line" d="M0,250 Q90,216 180,250 T360,250 T540,250 T720,250 T900,250 T1080,250 T1260,250 T1440,250 T1620,250 T1800,250 T1980,250 T2160,250 T2340,250 T2520,250 T2700,250 T2880,250" stroke-opacity="0.4"/>
+          </g></g>
         </svg>
       </div>
       <div class="container section">
@@ -194,9 +211,14 @@ const pages = {
   faq: () => `
     <div class="page-enter section-with-bg">
       <div class="bg-graphic faq-bg">
-        <svg viewBox="0 0 1000 1000" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">
-          <line x1="500" y1="100" x2="500" y2="900" stroke="var(--border)" stroke-width="40" opacity="0.2"/>
-          <line x1="100" y1="500" x2="900" y2="500" stroke="var(--border)" stroke-width="40" opacity="0.2"/>
+        <svg viewBox="0 0 1000 1000" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g transform="translate(500 500) scale(0.8)">
+            <circle class="faq-ripple" r="300"/>
+            <circle class="faq-ripple faq-ripple--2" r="300"/>
+            <g class="faq-turn faq-plus"><rect x="-30" y="-260" width="60" height="520" rx="30"/><rect x="-260" y="-30" width="520" height="60" rx="30"/></g>
+          </g>
+          <g transform="translate(160 210) scale(0.28)"><g class="faq-float faq-float--1"><g class="faq-spin faq-plus"><rect x="-30" y="-260" width="60" height="520" rx="30"/><rect x="-260" y="-30" width="520" height="60" rx="30"/></g></g></g>
+          <g transform="translate(850 790) scale(0.36)"><g class="faq-float faq-float--2"><g class="faq-spin faq-spin--rev faq-plus"><rect x="-30" y="-260" width="60" height="520" rx="30"/><rect x="-260" y="-30" width="520" height="60" rx="30"/></g></g></g>
         </svg>
       </div>
       <div class="container section">
