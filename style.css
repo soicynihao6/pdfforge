@@ -3,7 +3,11 @@
   --bg: #ffffff;
   --surface: #f8f8f8;
   --border: #e5e5e5;
+<<<<<<< HEAD
   --bg-line: #b4b4b4; /* линии фоновых анимаций (светлая тема — темнее) */
+=======
+  --bg-line: #8a8a8a; /* линии фоновых анимаций (светлая тема — темнее) */
+>>>>>>> 2cbeb7e0c8ff7b0612884453f7e76b6140732387
   --text-main: #000000;
   --text-muted: #666666;
   --accent: #000000; 
@@ -16,7 +20,11 @@
   --bg: #000000;
   --surface: #111111;
   --border: #333333;
+<<<<<<< HEAD
   --bg-line: #6e6e6e; /* линии фоновых анимаций (тёмная тема — светлее) */
+=======
+  --bg-line: #878787; /* линии фоновых анимаций (тёмная тема — светлее) */
+>>>>>>> 2cbeb7e0c8ff7b0612884453f7e76b6140732387
   --text-main: #ffffff;
   --text-muted: #999999;
   --accent: #ffffff; 
@@ -56,7 +64,11 @@ body {
 .bg-animation::before {
   content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
   background-image: linear-gradient(var(--bg-line) 1px, transparent 1px), linear-gradient(90deg, var(--bg-line) 1px, transparent 1px);
+<<<<<<< HEAD
   background-size: 60px 60px; opacity: 0.3;
+=======
+  background-size: 60px 60px; opacity: 0.35;
+>>>>>>> 2cbeb7e0c8ff7b0612884453f7e76b6140732387
   mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
   -webkit-mask-image: radial-gradient(circle at center, black 30%, transparent 80%);
 }
@@ -189,6 +201,7 @@ main { padding-top: 80px; min-height: 100vh; }
 .bg-graphic svg circle, .bg-graphic svg path, .bg-graphic svg rect { vector-effect: non-scaling-stroke; }
 .section-with-bg > .container { position: relative; z-index: 1; }
 
+<<<<<<< HEAD
 /* 1. Главная: вращающиеся кольца, спутники и расходящаяся волна */
 .hero-bg svg { width: 100%; height: 100%; }
 .hero-ring, .hero-core, .hero-ripple { fill: none; stroke: var(--bg-line); }
@@ -264,6 +277,29 @@ main { padding-top: 80px; min-height: 100vh; }
   .bg-graphic *, .bg-graphic *::before { animation: none !important; }
   .tools-bg__scan { display: none; }
 }
+=======
+.hero-bg svg { animation: spin 30s linear infinite; }
+@keyframes spin { 100% { transform: rotate(360deg); } }
+.hero-bg svg circle { stroke: var(--bg-line); stroke-width: 2; opacity: 0.85; }
+
+.tools-bg svg { animation: pulse-grid 8s ease-in-out infinite alternate; }
+@keyframes pulse-grid {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 0.35; }
+  100% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.6; }
+}
+.tools-bg svg path { stroke: var(--bg-line); stroke-width: 1; }
+
+.about-bg svg { animation: float-wave 15s ease-in-out infinite; }
+@keyframes float-wave {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50% { transform: translate(-50%, -50%) translateY(-20px); }
+}
+.about-bg svg path { stroke: var(--bg-line); stroke-width: 2; opacity: 0.85; }
+
+.faq-bg svg { animation: spin-slow 40s linear infinite reverse; }
+@keyframes spin-slow { 100% { transform: rotate(-360deg); } }
+.faq-bg svg line { stroke: var(--bg-line); stroke-width: 40; opacity: 0.35; }
+>>>>>>> 2cbeb7e0c8ff7b0612884453f7e76b6140732387
 
 /* --- Стили для Drag-and-Drop --- */
 .upload-area.dragover {
